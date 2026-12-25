@@ -2,6 +2,7 @@ import { N } from "./shapes.js";
 import { start } from "./blocks.js";
 import { PLACES } from "./scenes.js";
 import { BUILDS } from "./builds.js";
+import { attempt, describe, nameOf } from "./checker.js";
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, root = document.documentElement;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -9,6 +10,8 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 /* ---------- Chapters ---------- */
 const chapters = $$(".ch").map(el => ({ el, shape: el.dataset.shape, side: el.dataset.side, move: el.dataset.move, yaw: +el.dataset.yaw, pitch: +el.dataset.pitch, swing: +el.dataset.swing }));
 Object.assign(chapters.find(c => c.shape === "globe"), { sy: -0.04, syTall: 0.3, ahTall: 0.56 });
+Object.assign(chapters.find(c => c.shape === "keyboard"), { aw: 0.54, syTall: 0.6, ahTall: 0.27 });
+Object.assign(chapters.find(c => c.shape === "jarvis"), { syTall: 0.56, ahTall: 0.3 });
 Object.assign(chapters.find(c => c.shape === "car"), { orbit: true, aw: 0.56, syTall: 0.56, ahTall: 0.25 });
 Object.assign(chapters.find(c => c.shape === "builds"), { syTall: 0.56, ahTall: 0.3 });
 Object.assign(chapters.find(c => c.shape === "mission"), { sy: -0.04, syTall: 0.4, ahTall: 0.5 });
@@ -51,6 +54,7 @@ addEventListener("scroll", scrolled, { passive: true }); addEventListener("resiz
 function tap(shape, x, y) {
   if (shape === "car" && layer) { label(x, y); return true; }
   if (shape === "globe") { shake(); return true; }
+  if (shape === "keyboard") { const c = world.partAt(x, y); if (c) click(c); return true; }
   if (shape !== "builds") return false;
   const l = world.nearest(world.get("builds").lots, x, y); if (l < 0) return false; openLot(Math.min(l, BUILDS.length), l); return true;
 }
@@ -139,19 +143,91 @@ $$("#about .chips button").forEach((b, _, all) => b.addEventListener("click", ()
   const h = $("#hello"); h.textContent = b.dataset.say; h.lang = b.dataset.lang;
 }));
 
+/* ---------- Keyboard Checker: press a key, see what the extension would say ---------- */
+const board = f => { if (world) { f(world.get("keyboard")); world.wake(); } }, sample = $(".sample"), stops = $$("a,button,input,[role=button]", sample), verdict = $("#verdict");
+let spotAt = null, shift = false;
+$("a", sample).addEventListener("click", e => e.preventDefault());
+$("[aria-expanded]", sample).addEventListener("click", e => e.currentTarget.setAttribute("aria-expanded", e.currentTarget.getAttribute("aria-expanded") !== "true"));
+// the broken one really does work with a mouse, which is why nobody notices the problem
+$("[role=button]", sample).addEventListener("click", () => report({ status: "Worked", tone: "ok", key: "Mouse click", code: "", target: "Buy now", detail: "It works with a mouse. Now select it with Tab and press Enter." }));
+stops.forEach(n => n.addEventListener("focus", () => { spotAt = n; }));
+function report(r) {
+  const el = (t, c, s) => { const e = document.createElement(t); e.className = c; e.textContent = s; return e; }, head = el("p", "result " + r.tone, r.status), out = [head, el("p", "tested", `${r.key} on “${r.target}”`), el("p", "", r.detail)];
+  if (r.fix) out.push(el("p", "", "How to fix it: " + r.fix)); if (r.criterion) { const a = el("a", "", "WCAG " + r.criterion); a.href = r.url; a.target = "_blank"; a.rel = "noopener"; out.push(a); }
+  verdict.replaceChildren(...out);
+  board(k => { if (r.code) k.flash(r.code, r.tone); k.say(r.moved ? `${r.key}: now on ${r.moved}` : `${r.key} on ${r.target}`, r.tone === "bad" ? "No response" : r.status, r.tone); });
+}
+const NAMES = { Space: "Space", Enter: "Enter", Tab: "Tab", Escape: "Escape", ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right", ShiftLeft: "Shift", ShiftRight: "Shift", CapsLock: "Caps Lock", Backspace: "Backspace", Delete: "Delete" };
+const keyName = c => NAMES[c] ?? c.replace(/^(Key|Digit)/, "").replace(/([a-z])([A-Z])/g, "$1 $2");
+const plain = c => {
+  const n = keyName(c); board(k => { k.flash(c, "idle"); k.say(`${n}: no test for this key`, "Try the blue keys", "idle"); });
+  const p = document.createElement("p"); p.textContent = c === "Escape" ? "Escape is tested when a pop-up is open. This sample page doesn’t have one, so try Tab, Enter or Space." : c.startsWith("Arrow") ? "Arrow keys are tested on tabs. This sample page doesn’t have any, so try Tab, Enter or Space." : `${n} isn’t one of the keys the checker tests. The blue ones are.`; verdict.replaceChildren(p);
+};
+// a click on the 3D keyboard does what the real key would do
+function click(code) {
+  if (!/^(Key|Digit|F\d|Arrow|Shift|Control|Alt|Meta|Tab|Enter|Space|Escape|Back|Caps|Home|End|Page|Delete|Minus|Equal|Bracket|Semicolon|Quote|Comma|Period|Slash)/.test(code)) return;
+  board(k => k.press(code));
+  if (code.startsWith("Shift")) { shift = !shift; board(k => { k.flash(code, "look"); k.say(shift ? "Shift is on. Now press Tab" : "Shift is off", "", "look"); }); return; }
+  if (code === "Tab") {
+    const i = stops.indexOf(spotAt), from = spotAt, to = stops[i < 0 ? 0 : (i + (shift ? -1 : 1) + stops.length) % stops.length], key = shift ? "Shift+Tab" : "Tab"; shift = false;
+    if (from) attempt(from, key, r => report({ ...r, code })); to.focus({ preventScroll: true, focusVisible: true });
+    if (!from) report({ status: "Worked", tone: "ok", key, code, target: "the sample page", moved: nameOf(to), detail: `Focus moved to ${describe(to)}. Now press Enter or Space.` }); return;
+  }
+  if (code !== "Enter" && code !== "Space") return plain(code);
+  if (!spotAt) { const p = document.createElement("p"); p.textContent = "Nothing is selected yet. Press Tab first."; verdict.replaceChildren(p); board(k => { k.flash("Tab", "look"); k.say("Press Tab first", "", "look"); }); return; }
+  const n = spotAt; n.focus({ preventScroll: true, focusVisible: true }); attempt(n, code, r => report({ ...r, code }));
+  if (n.matches("button") || (n.matches("a") && code === "Enter") || (n.matches("input") && code === "Space")) n.click();
+}
+$$("#presses button").forEach(b => b.addEventListener("click", () => click(b.dataset.code)));
+const onKeys = () => chapters[at]?.shape === "keyboard";
+addEventListener("keydown", e => {
+  if (!onKeys() || e.metaKey || e.ctrlKey || e.altKey) return; const c = e.code || e.key; board(k => k.hold(c, true)); if (e.repeat) return;
+  const n = e.target.closest?.(".sample") ? e.target : null; if (n && ["Tab", "Enter", "Space"].includes(c)) attempt(n, c === "Tab" && e.shiftKey ? "Shift+Tab" : c, r => report({ ...r, code: c })); else if (!c.startsWith("Shift") && c !== "Tab" && !(c === "Space" || c === "Enter")) plain(c);
+});
+addEventListener("keyup", e => { if (world && onKeys()) board(k => k.hold(e.code || e.key, false)); }); addEventListener("blur", () => { if (world && onKeys()) board(k => { for (const c in k.keys) k.hold(c, false); }); });
+let near = 0;
+addEventListener("pointermove", e => { if (e.pointerType === "touch" || !onKeys() || e.buttons) return; const off = e.target.closest("a,button,input,label,.copy,.bar"); cancelAnimationFrame(near); near = requestAnimationFrame(() => { root.style.cursor = !off && world?.partAt(e.clientX, e.clientY).match(/^(Key|Digit|Tab|Enter|Space|Arrow|Shift|Esc|F\d)/) ? "pointer" : ""; }); });
+addEventListener("scroll", () => { root.style.cursor = ""; }, { passive: true });
+
+/* ---------- Jarvis: which part is working ---------- */
+const LINES = [
+  { say: "Open VS Code", who: "A fixed rule spots the app name, and Qwen3 has to agree before anything opens.", reply: "Opened Visual Studio Code. Is there anything else?" },
+  { say: "What’s on my calendar tomorrow?", who: "Qwen3 works out the date. A small Swift helper reads Apple Calendar.", reply: "On Tuesday: Study group, 3:00 PM to 4:00 PM; Gym, 6:00 PM to 7:00 PM." },
+  { say: "Add a meeting tomorrow at 3 for an hour, called Project check-in", who: "Qwen3 fills in the details. The helper finds a conflict, so nothing is saved yet.", reply: "That overlaps with Study group. Would you like a different time, or should I save it anyway?" },
+  { say: "What tab am I on?", who: "This one doesn’t need AI. A fixed rule asks Safari directly.", reply: "Your Safari tab is GitHub. Is there anything else?" },
+  { say: "Explain Java interfaces", who: "Qwen3 answers in a few short sentences, because it will be read out loud.", reply: "An interface is a list of methods a class promises to have. It lets different classes be used the same way." },
+];
+let talking = false;
+const core = f => { if (world) { f(world.get("jarvis")); world.wake(); } }; let turn_ = 0;
+const wait = ms => new Promise(r => setTimeout(r, calm ? 0 : ms));
+async function converse(i) {
+  talking = true; const me = ++turn_, { say, who, reply } = LINES[i], chat = $("#chat"), row = (c, t) => { const li = document.createElement("li"), b = document.createElement("b"); b.textContent = c; li.append(b, " " + t); li.dataset.who = c; chat.append(li); };
+  [...$("#lines").children].forEach((b, j) => b.setAttribute("aria-pressed", i === j)); chat.replaceChildren(); globalThis.speechSynthesis?.cancel();
+  const steps = [[0, "Wakes up", "“Hey Jarvis”", 700], [1, "Hears", `“${say}”`, 1100], [2, "Thinks", who, 1500], [3, "Says", `“${reply}”`, 3200]];
+  for (const [s, c, t, ms] of steps) { if (me !== turn_) return; core(j => { j.stage = s; j.talk = s === 1 || s === 3 ? 1 : 0; }); row(c, t); if (s === 3 && $("#aloud").checked && globalThis.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(reply)); await wait(ms); }
+  if (me === turn_) { talking = false; core(j => { j.stage = -1; j.talk = 0; }); }
+}
+LINES.forEach((l, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = l.say.split(" called")[0].replace(" for an hour,", ""); b.setAttribute("aria-pressed", "false"); b.addEventListener("click", () => converse(i)); $("#lines").append(b); });
+$("#aloud").addEventListener("change", e => { if (!e.target.checked) globalThis.speechSynthesis?.cancel(); });
+if (!globalThis.speechSynthesis) $(".aloud").hidden = true;
+// as you read each part, its ring lights up
+const focus = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting || talking) return; const s = e.target.dataset.stage; core(j => { j.stage = s === undefined || s === "all" ? -1 : +s; j.talk = s === "3" ? 1 : 0; }); }), { rootMargin: "-45% 0px -45% 0px" });
+$$("#jarvis .copy").forEach(c => focus.observe(c));
+$$(".parts li").forEach((li, i) => { const on = () => talking || core(j => { j.stage = i; j.talk = i === 3 ? 1 : 0; }); li.addEventListener("pointerenter", on); });
+
 /* ---------- Sorting the pages ---------- */
 const SORTS = [
-  { label: "All pages", n: N, say: "All 10,187 of them." },
-  { label: "Redirects", n: 2800, say: "2,800 addresses only existed to send people somewhere else." },
-  { label: "PDFs", n: 3490, say: "3,490 different PDFs, each one something a visitor might need and might not find." },
-  { label: "Accessibility", n: 7283, say: "7,283 pages opened in a real browser and checked for accessibility problems. The scanner finished without an error." },
-  { label: "Duplicates", n: 210, groups: 54, say: "210 pages shared a title with another page, in 54 groups that could be combined." },
+  { id: "all", label: "All pages", n: N, color: "#ffffff", say: "Each color is a group of pages: orange for redirects, green for pages I scanned, pink for pages that share a title." },
+  { id: "redirect", label: "Redirects", n: 2800, color: "#ff8a1f", say: "2,800 addresses only existed to send people somewhere else. The crawler reads each page’s response to catch them." },
+  { id: "pdf", label: "PDFs", n: 3490, color: "#ffc800", say: "3,490 different PDFs. The crawler also flags the ones that look like forms." },
+  { id: "scan", label: "Accessibility", n: 7283, color: "#35d399", say: "7,283 pages opened in a real browser with Playwright and checked by Axe. The scanner finished without a single error." },
+  { id: "twin", label: "Duplicates", n: 210, color: "#ff9cc2", say: "210 pages shared a title with another page, in 54 groups that could be combined." },
 ];
 function pick(i) {
   [...$("#sorts").children].forEach((b, j) => b.setAttribute("aria-pressed", i === j)); $("#pages-say").textContent = SORTS[i].say;
   if (world) { world.get("pages").sort = SORTS[i]; world.wake(); }
 }
-SORTS.forEach((s, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = `${s.label} ${s.n.toLocaleString("en-US")}`; b.addEventListener("click", () => pick(i)); $("#sorts").append(b); });
+SORTS.forEach((s, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = `${s.label} ${s.n.toLocaleString("en-US")}`; b.addEventListener("click", () => pick(i)); b.style.setProperty("--dot", s.color); $("#sorts").append(b); });
 pick(0);
 
 const clock = () => { $("#clock").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); };

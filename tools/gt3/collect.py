@@ -1,6 +1,6 @@
 # collect every component, one record each, for the simplifier
-import sys; sys.path.insert(0,"."); from groups import *; import json, struct
-MATS=["paint","carbonpaint","gloss","black","rubber","carbon","metal","chrome","disc","yellow","redcover","alu","bronze","tan","cloth","thread","poly","rad","bowl","dial","screenblue","plate","mesh","lamp","red","ink","glass","clear","lens","shadow"]
+import sys; sys.path.insert(0,"."); import importlib, os; globals().update({k:v for k,v in vars(importlib.import_module(os.environ.get('MODEL','groups'))).items() if not k.startswith('__')}); import json, struct
+MATS=["paint","carbonpaint","gloss","black","rubber","carbon","metal","chrome","disc","yellow","redcover","alu","bronze","tan","cloth","thread","poly","rad","bowl","dial","screenblue","plate","mesh","lamp","red","ink","glass","clear","lens","keywhite","keygrey","keyblue","keyred","keyink","keylight","casemetal","led","screen","shadow"]
 GL={"glass","clear","lens"}; rec=[]; V=[];N=[];M=[];F=[]; ov=0; of=0
 for i,(s,n,o,sd_,m) in enumerate(pieces()):
     v=m.V*[1,1,-1]; nn=m.N*[1,1,-1]; f=m.F[:,::-1]; vm=np.full(len(v),MATS.index(m.mat)) if isinstance(m.mat,str) else np.array([MATS.index(q) for q in m.mat])

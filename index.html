@@ -63,33 +63,110 @@
 <section class="ch  full" id="pages" data-shape="pages" data-side="full" data-move="sweep" data-yaw="0" data-pitch="0.62" data-swing="0.35" data-label="10,187 pages" style="--bg:#1434cc;--fg:#ffffff">
   <div class="hold"><div class="copy">
     <h2>One block for every page I mapped</h2>
-    <p class="big">At SwatchJunkie Creative I built a crawler that found 10,187 pages on the Washington State Attorney General’s website. This whole site is made from that many blocks.</p>
+    <p class="big">At SwatchJunkie Creative I built a Python pipeline that found and checked 10,187 pages of the Washington State Attorney General’s website, so the team could plan its redesign. Every page is one block.</p>
     <div class="chips" id="sorts" role="group" aria-label="Sort the blocks"></div>
     <p class="say" id="pages-say" aria-live="polite"></p>
+    <p class="with" id="pages-with">Python, Beautiful Soup, RapidFuzz, Playwright, Axe, Google Analytics 4, Google Sheets</p>
     <div class="btns"><a class="btn" href="https://github.com/bryantphanvong11/web-content-audit-crawler" target="_blank" rel="noopener">See the crawler’s code</a></div>
   </div></div>
 </section>
-<section class="ch  left" id="work" data-shape="keyboard" data-side="left" data-move="rain" data-yaw="-0.35" data-pitch="0.85" data-swing="0.7" data-label="Keyboard Checker" style="--bg:#ffd02e;--fg:#0b0d14">
-  <div class="hold"><div class="copy">
-    <p class="kind">Accessibility and automation</p>
-    <h2>Keyboard Checker</h2>
-    <p class="big">A keyboard accessibility checker. I built it to solve a real-world problem with automation.</p>
-    <p class="try"><span class="mouse">Type something. The keys are live.</span></p>
-  </div></div>
+<section class="ch flow story left" id="work" data-shape="keyboard" data-side="left" data-move="rain" data-yaw="-0.3" data-pitch="0.88" data-swing="0.35" data-label="Keyboard Checker" style="--bg:#ffd02e;--fg:#0b0d14">
+  <div class="tale">
+    <div class="copy" id="try-keys">
+      <p class="kind">Chrome extension</p>
+      <h2>Keyboard Checker</h2>
+      <p class="big">Some people can’t use a mouse. This extension shows which parts of a website they can’t reach, and how to fix them.</p>
+      <div class="bench">
+        <p class="bench-top" id="bench-top">Sample page. One button is broken on purpose. Can you find it?</p>
+        <div class="sample" role="group" aria-labelledby="bench-top">
+          <a href="#work" data-name="Pricing">Pricing</a>
+          <button type="button" data-name="Save">Save</button>
+          <button type="button" data-name="Details" aria-expanded="false">Details</button>
+          <label><input type="checkbox" data-name="Email me">Email me</label>
+          <div role="button" tabindex="0" data-name="Buy now">Buy now</div>
+        </div>
+        <div class="presses touch" id="presses" role="group" aria-label="Keys to press"><button type="button" data-code="Tab">Tab</button><button type="button" data-code="Enter">Enter</button><button type="button" data-code="Space">Space</button></div>
+        <div class="verdict" id="verdict" aria-live="polite"><p>Press <b>Tab</b> to move through the page, then try <b>Enter</b> or <b>Space</b>.<span class="mouse"> Click the 3D keys or use your own keyboard.</span></p></div>
+      </div>
+    </div>
+    <div class="copy">
+      <h2>What it checks</h2>
+      <dl class="keys">
+        <dt>Tab, Shift+Tab</dt><dd>Does focus move in a sensible order, and stay inside an open pop-up?</dd>
+        <dt>Enter, Space</dt><dd>Do buttons, menus and tabs respond the way a click would?</dd>
+        <dt>Space</dt><dd>Do checkboxes and switches change?</dd>
+        <dt>Arrow keys</dt><dd>Do they move between tabs?</dd>
+        <dt>Escape</dt><dd>Does it close a pop-up?</dd>
+      </dl>
+      <p>It watches real key presses and never presses anything itself. Each result links to the rule behind it, from the web accessibility guidelines (WCAG 2.1) or the U.S. Web Design System.</p>
+    </div>
+    <div class="copy">
+      <h2>One click, 30 pages</h2>
+      <p class="big">It can also follow a site’s links and scan up to 30 pages by itself.</p>
+      <ul class="facts">
+        <li>Finds images with no description, fields with no label, buttons with no name, and missing page titles or languages</li>
+        <li>Points to the exact element, with the fix and a report to copy for a developer</li>
+        <li>Remembers findings for each website, so I can mark them resolved and come back later</li>
+        <li>Keeps everything on the computer. No findings are sent anywhere</li>
+      </ul>
+      <p class="with">JavaScript, Chrome Manifest V3, WCAG 2.1. Version 0.6.1</p>
+    </div>
+  </div>
 </section>
-<section class="ch  right" id="jarvis" data-shape="jarvis" data-side="right" data-move="swirl" data-yaw="0.4" data-pitch="0.2" data-swing="0.7" data-label="Jarvis" style="--bg:#0b0d14;--fg:#ffffff">
-  <div class="hold"><div class="copy">
-    <p class="kind">AI assistant</p>
-    <h2>Jarvis</h2>
-    <p class="big">An AI assistant that brings AI integration and workflow automation together.</p>
-    <p class="try"><span class="mouse">Drag to spin it.</span></p>
-  </div></div>
+<section class="ch flow story right" id="jarvis" data-shape="jarvis" data-side="right" data-move="swirl" data-yaw="0.4" data-pitch="0.2" data-swing="0.9" data-label="Jarvis" style="--bg:#0b0d14;--fg:#ffffff">
+  <div class="tale">
+    <div class="copy" data-stage="all">
+      <p class="kind">Voice assistant for the Mac</p>
+      <h2>Jarvis</h2>
+      <p class="big">I watched Iron Man and wondered if I could build the assistant from the movie myself. So I tried.</p>
+      <p>Say “Hey Jarvis” and start talking. It answers questions, opens apps and websites, switches Safari tabs, and reads or adds events in Apple Calendar.</p>
+      <p>The listening, the thinking and the voice all happen on the Mac. What you say to it isn’t sent to a cloud service.</p>
+      <div class="btns"><a class="btn" href="https://github.com/bryantphanvong11/bryant-phanvong/tree/main/jarvis" target="_blank" rel="noopener">See the code</a></div>
+    </div>
+    <div class="copy" id="talk">
+      <h2>Talk to it</h2>
+      <p class="big">Pick something to say and watch which part does the work.</p>
+      <div class="chips" id="lines" role="group" aria-label="Things to say to Jarvis"></div>
+      <ol class="chat" id="chat" aria-live="polite"></ol>
+      <label class="aloud"><input type="checkbox" id="aloud">Read replies out loud</label>
+      <p class="fine">These are examples written from the real code. The calendar events are made up.</p>
+    </div>
+    <div class="copy" data-stage="0">
+      <h2>How it works</h2>
+      <ol class="parts">
+        <li style="--c:#ffc800"><h3>Wake up</h3><p>OpenWakeWord waits for “Hey Jarvis” and ignores everything else.</p></li>
+        <li style="--c:#ffffff"><h3>Hear</h3><p>Whisper turns speech into text. A short pause tells it you’re done talking.</p></li>
+        <li style="--c:#7cc6ff"><h3>Think</h3><p>Qwen3, an 8-billion-parameter model running in Ollama, answers or works out the date you meant.</p></li>
+        <li style="--c:#1f4bff"><h3>Speak</h3><p>The Mac’s own voice replies. The microphone opens again after it finishes, so Jarvis never hears itself.</p></li>
+      </ol>
+    </div>
+    <div class="copy" data-stage="2">
+      <h2>Open models</h2>
+      <p class="big">Building it was my way of finding out what free, open models do well and where they struggle.</p>
+      <div class="models">
+        <article><h3>Qwen3 8B</h3><p class="job">Does the thinking</p><p><b>Good:</b> free, private, and small enough to run on a Mac.</p><p><b>Not so good:</b> it can misread a request, so my code double-checks it before opening an app.</p></article>
+        <article><h3>Whisper base.en</h3><p class="job">Does the hearing</p><p><b>Good:</b> light enough to run without a graphics card.</p><p><b>Not so good:</b> English only, and it mishears more than the bigger versions.</p></article>
+        <article><h3>OpenWakeWord</h3><p class="job">Listens for its name</p><p><b>Good:</b> already knows “Hey Jarvis,” so there was nothing to train.</p><p><b>Not so good:</b> it needs tuning. Too sensitive and noise wakes it, too strict and it misses you.</p></article>
+      </div>
+    </div>
+    <div class="copy" data-stage="3">
+      <h2>It asks first</h2>
+      <p class="big">An assistant that can act on your computer needs limits, so I built them in.</p>
+      <ul class="facts">
+        <li>If a new event overlaps another, it names the conflict and waits for a clear yes</li>
+        <li>It never edits or deletes events you already have</li>
+        <li>It can only launch apps on a short list, and a fixed rule has to agree with the model first</li>
+      </ul>
+      <p class="with">Python, Swift, AppleScript, Ollama, Qwen3, Whisper, OpenWakeWord. Needs macOS 14 or later</p>
+      <div class="btns"><a class="btn" href="https://github.com/bryantphanvong11/bryant-phanvong/tree/main/jarvis" target="_blank" rel="noopener">Get the code and setup steps</a></div>
+    </div>
+  </div>
 </section>
 <section class="ch  left" id="tiny-llm" data-shape="llm" data-side="left" data-move="burst" data-yaw="0.5" data-pitch="0.35" data-swing="0.7" data-label="Tiny LLM" style="--bg:#ff6a3d;--fg:#0b0d14">
   <div class="hold"><div class="copy">
     <p class="kind">From scratch</p>
     <h2>Tiny LLM</h2>
-    <p class="big">A tiny language model, made from scratch. It’s a project in curiosity and learning on my own.</p>
+    <p class="big">A tiny language model I’m building from scratch, out of curiosity and to learn how they work on my own.</p>
   </div></div>
 </section>
 <section class="ch  right" id="path" data-shape="path" data-side="right" data-move="rain" data-yaw="0.6" data-pitch="0.42" data-swing="0.7" data-label="Path" style="--bg:#a9dcff;--fg:#0b0d14">
@@ -97,6 +174,12 @@
     <p class="kind">SWE dashboard</p>
     <h2>Path</h2>
     <p class="big">A dashboard for becoming a software engineer: priorities, study logs, weekly reflections and GitHub activity. Study hours grow into a 3D city.</p>
+    <ul class="facts">
+      <li>Sign in with GitHub and your progress stays private and in sync across devices</li>
+      <li>Has a study timer, and can connect Google Calendar and Gmail as read-only</li>
+      <li>Runs on free Cloudflare and Supabase plans, with automated tests before each release</li>
+    </ul>
+    <p class="with">JavaScript, three.js, Cloudflare Workers, Supabase</p>
     <div class="btns"><a class="btn" href="https://github.com/bryantphanvong11/path-dashboard" target="_blank" rel="noopener">See the code</a></div>
   </div></div>
 </section>
@@ -119,7 +202,7 @@
   <div class="hold"><div class="copy">
     <p class="kind">Local AI</p>
     <h2>Trading model</h2>
-    <p class="big">A 70-billion-parameter Llama model on my Mac Studio. It reads breaking news, scores each story within minutes and places trades on its own.</p>
+    <p class="big">A 70-billion-parameter Meta Llama 3.3 model running on my Mac Studio. It filters breaking news for trade signals, scores stories within minutes of publication and places trades on its own.</p>
     <div class="game">
       <p id="call-ask"></p>
       <p class="headline" id="headline"></p>
@@ -133,27 +216,30 @@
   <div class="hold"><div class="copy">
     <p class="kind">Web app</p>
     <h2>Home finder</h2>
-    <p class="big">Turns your income, debts, down payment and credit into the most you can afford, then ranks nine Renton neighborhoods by fit.</p>
+    <p class="big">Turns your income, debts, down payment and credit into the most you can afford and a monthly budget, then ranks nine Renton neighborhoods by fit.</p>
+    <ul class="facts"><li>Uses 2026 market data from Redfin, Zillow, Houzeo and Homes.com</li><li>Saves each scenario so you can compare them</li></ul>
     <a class="shot" href="https://bryantphanvong11.github.io/RealEstateSearch/" target="_blank" rel="noopener"><img src="assets/work-home-finder.webp" width="1920" height="1200" loading="lazy" alt="Home page of Home finder"></a>
-    <div class="btns"><a class="btn" href="https://bryantphanvong11.github.io/RealEstateSearch/" target="_blank" rel="noopener">Use it</a></div>
+    <div class="btns"><a class="btn" href="https://bryantphanvong11.github.io/RealEstateSearch/" target="_blank" rel="noopener">Use it</a><a class="btn" href="https://github.com/bryantphanvong11/RealEstateSearch" target="_blank" rel="noopener">See the code</a></div>
   </div></div>
 </section>
 <section class="ch  left" id="pho" data-shape="pho" data-side="left" data-move="swirl" data-yaw="-0.3" data-pitch="0.55" data-swing="0.7" data-label="Pho Asia" style="--bg:#8c1322;--fg:#ffffff">
   <div class="hold"><div class="copy">
     <p class="kind">Restaurant website</p>
     <h2>Pho Asia</h2>
-    <p class="big">A website for a Vietnamese noodle house, with the menu, both locations and online ordering.</p>
+    <p class="big">A website for a Vietnamese noodle house with locations in Renton and Everett.</p>
+    <ul class="facts"><li>A full menu sorted into tabs, with names in Vietnamese and English</li><li>Order online, call, or check each location’s hours</li></ul>
     <a class="shot" href="https://bryantphanvong11.github.io/Pho-Asia/" target="_blank" rel="noopener"><img src="assets/work-pho-asia.webp" width="1920" height="1200" loading="lazy" alt="Home page of Pho Asia"></a>
-    <div class="btns"><a class="btn" href="https://bryantphanvong11.github.io/Pho-Asia/" target="_blank" rel="noopener">Visit the site</a></div>
+    <div class="btns"><a class="btn" href="https://bryantphanvong11.github.io/Pho-Asia/" target="_blank" rel="noopener">Visit the site</a><a class="btn" href="https://github.com/bryantphanvong11/Pho-Asia" target="_blank" rel="noopener">See the code</a></div>
   </div></div>
 </section>
 <section class="ch  right" id="momoya" data-shape="momoya" data-side="right" data-move="burst" data-yaw="0.35" data-pitch="0.15" data-swing="0.7" data-label="Momoya" style="--bg:#ffc2d4;--fg:#0b0d14">
   <div class="hold"><div class="copy">
     <p class="kind">Restaurant website</p>
     <h2>Momoya</h2>
-    <p class="big">A website for a family-owned sushi and bento spot, with its story, gallery and menu.</p>
+    <p class="big">A website for a family-owned sushi and bento spot in Renton.</p>
+    <ul class="facts"><li>A photo gallery of the dishes people order most</li><li>Links straight to DoorDash, Uber Eats and direct ordering</li></ul>
     <a class="shot" href="https://bryantphanvong11.github.io/Momoya/" target="_blank" rel="noopener"><img src="assets/work-momoya.webp" width="1920" height="1200" loading="lazy" alt="Home page of Momoya"></a>
-    <div class="btns"><a class="btn" href="https://bryantphanvong11.github.io/Momoya/" target="_blank" rel="noopener">Visit the site</a></div>
+    <div class="btns"><a class="btn" href="https://bryantphanvong11.github.io/Momoya/" target="_blank" rel="noopener">Visit the site</a><a class="btn" href="https://github.com/bryantphanvong11/Momoya" target="_blank" rel="noopener">See the code</a></div>
   </div></div>
 </section>
 <section class="ch left" id="next" data-shape="builds" data-side="left" data-move="rain" data-yaw="0.6" data-pitch="0.62" data-swing="0.5" data-label="Next builds" style="--bg:#0b5fa5;--fg:#ffffff">
@@ -190,7 +276,7 @@
       <li class="copy"><p class="kind">Next</p><h3>Land an internship</h3><p class="big">Software engineering is the goal. I’ve already done one in automation, at SwatchJunkie Creative.</p><ul><li>Open to internships now</li><li>Taught code for two years at Code Ninjas</li></ul></li>
       <li class="copy"><p class="kind">Along the way</p><h3>AI that small businesses own</h3><p class="big">Cheap, private and running on a computer they own.</p><ul><li>First one: an HVAC intake agent that routes service requests</li><li>Tested on myself first, on the Mac Studio on my desk</li></ul></li>
       <li class="copy"><p class="kind">2030</p><h3>Graduate from UW</h3><p class="big">B.S. in computer science from the Paul G. Allen School, as a Costco Scholar.</p><ul><li>Associate degree finished in June 2026</li></ul></li>
-      <li class="copy"><p class="kind">After that</p><h3>A career in AI and machine learning</h3><p class="big">The long-term plan, and it has already started.</p><ul><li>Made a tiny language model from scratch</li><li>Finished Kaggle’s beginner and intermediate machine learning</li></ul></li>
+      <li class="copy"><p class="kind">After that</p><h3>A career in AI and machine learning</h3><p class="big">The long-term plan, and it has already started.</p><ul><li>Building a tiny language model from scratch</li><li>Finished Kaggle’s beginner and intermediate machine learning</li></ul></li>
       <li class="copy"><p class="kind">By age 25</p><h3>$1 million invested</h3><p class="big">A flag in the ground. Scroll on for the math.</p></li>
     </ol>
   </div>

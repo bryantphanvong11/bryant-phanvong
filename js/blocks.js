@@ -1,6 +1,8 @@
 // Draws and moves the blocks: one instanced cube in plain WebGL2, no library.
 import { N, SHAPES, seeded } from "./shapes.js";
-import { carRenderer, loadCar } from "./gt3.js";
+import { loadModel } from "./model.js";
+import { carView } from "./gt3.js";
+import { keyboardView } from "./keyboard.js";
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
 const VS = `#version 300 es
 layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec3 at; layout(location=3) in vec3 size; layout(location=4) in vec3 col; layout(location=5) in float spin;
@@ -42,7 +44,7 @@ export async function start({ canvas, chapters, calm, tap }) {
   const shape = i => { const k = chapters[i].shape; return shapes[k] ??= SHAPES[k](); };
   const mouse = { x: 0, y: 0, on: false, sx: 0, sy: 0 }, blasts = [];
   const hand = { x: 0, y: 0, vx: 0, vy: 0, flips: 0, dir: 0 };
-  let aim = null, smooth = null, solid = 0, rest = 0, picked = -1;   // the smooth car, how much of it shows, how long its blocks have rested
+  const models = {}; let aim = null, model = null, solid = 0, rest = 0, picked = -1;   // the detailed models, which one is up, how much of it shows, how long its blocks have rested
   let turn = 0, turnV = 0, tilt = 0, here = 0, grab = null, idle = 9, time = 0, prev = 0, raf = 0, first = true, stalled = false, lastView = { sx: 0, sy: 0 };
 
   function resize() {
@@ -118,6 +120,7 @@ export async function start({ canvas, chapters, calm, tap }) {
     }
     const Q = B.solid ? B : A.solid ? A : null, still = Q === B ? p >= 0.97 : p <= 0.2;
     const real = clamp(gap / 1000, 0.001, 0.15);   // slow machines still get the smooth car on time
+    const smooth = Q ? models[Q.solid] : null; if (smooth !== model) { model = smooth; solid = 0; rest = Math.min(rest, 0); picked = -1; }
     if (blasts.length) rest = -1.6; rest = Q && still ? rest + real : Math.min(rest, 0); if (!Q || !still) rest = Math.min(0, rest);
     const want = smooth && Q && (calm ? (Q === B ? p > 0.5 : p <= 0.5) : rest > 0.55) ? 1 : 0; solid = calm ? want : clamp(solid + (want ? real * 1.5 : -real * 4)); if (!Q) solid = 0;
     blasts.length = 0; first = false;
@@ -125,7 +128,7 @@ export async function start({ canvas, chapters, calm, tap }) {
     const glass = front => { const { y, r, top, low } = G0.glass, d = v.dist, R0 = r * ease(globe) / Math.sqrt(1 - (r / d) ** 2); gl.useProgram(pane); gl.bindVertexArray(blockVao); gl.uniformMatrix4fv(G.vp, false, m); gl.uniform2f(G.shift, v.sx, v.sy); gl.uniform3f(G.mid, 0, y, 0); gl.uniform3f(G.ax, ...ax.r.map(a => a * R0)); gl.uniform3f(G.ay, ...ax.u.map(a => a * R0)); gl.uniform3f(G.top, ...top); gl.uniform3f(G.low, ...low); gl.uniform1f(G.front, front); gl.uniform1f(G.show, ease(clamp(globe * 1.6 - 0.6)));
       gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST); };
     if (globe > 0.01) glass(0);
-    if (solid > 0) smooth.draw({ vp: m, shift: [v.sx, v.sy], eye: ax.f.map(a => a * v.dist), show: solid, apart: Q.open, paint: Q.shown, rev: Q.rev, spin: Q.spin, time, pick: Q.open > 0.02 ? picked : -1 });
+    if (solid > 0) smooth.draw({ vp: m, shift: [v.sx, v.sy], eye: ax.f.map(a => a * v.dist), show: solid, time, pick: smooth.ready(Q) ? picked : -1, s: Q });
     if (solid < 1) { gl.useProgram(prog); gl.uniformMatrix4fv(uVP, false, m); gl.uniform2f(uShift, v.sx, v.sy); gl.bindVertexArray(blockVao); gl.uniform1f(uKeep, Math.min(1, (1 - solid) * 1.6)); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, N); }
     if (globe > 0.01) glass(1);
     lastView = v; aim = ax;
@@ -148,14 +151,14 @@ export async function start({ canvas, chapters, calm, tap }) {
   addEventListener("pointerup", e => { if (grab && grab.far < 8 && !tap?.(chapters[here].shape, e.clientX, e.clientY)) blast(e.clientX, e.clientY); grab = null; });
   addEventListener("pointercancel", () => { grab = null; });
   addEventListener("selectstart", e => { if (grab) e.preventDefault(); });
-  addEventListener("keydown", e => { if (e.target.closest?.("input,textarea") || e.metaKey || e.ctrlKey) return; const k = e.key === " " ? " " : e.key.toUpperCase(); if (shapes.keyboard) { shapes.keyboard.press(k); if (k.length === 1) idle = 0; wake(); } });
+
   const blast = (x = W / 2, y = H / 2, r = Math.min(W, H) * 0.32) => { if (!calm) { blasts.push({ x, y, r }); wake(); } };
-  // the car part under a spot on the screen, once it has been taken apart
+  // the part of a detailed model under a spot on the screen
   const ray = (x, y) => { const a = (2 * x / W - 1 - lastView.sx) * half * W / H, b = (1 - 2 * y / H - lastView.sy) * half, d = aim.f.map((f, k) => -f + aim.r[k] * a + aim.u[k] * b), l = Math.hypot(...d); return d.map(v => v / l); };
-  const partAt = (x, y) => { const i = smooth && solid > 0.9 && shapes.car?.open > 0.02 ? smooth.pick(aim.f.map(a => a * lastView.dist), ray(x, y)) : -1; if (i !== picked) { picked = i; wake(); } return i < 0 ? "" : smooth.parts[i].name; };
+  const partAt = (x, y) => { const s = shapes[chapters[here].shape], i = model && model === models[s?.solid] && solid > 0.9 && model.ready(s) ? model.pick(aim.f.map(a => a * lastView.dist), ray(x, y)) : -1; if (i !== picked) { picked = i; wake(); } return i < 0 ? "" : model.parts[i].name; };
   // which of these points in the scene is closest to a spot on the screen
   const nearest = (pts, x, y) => { let best = -1, far = Infinity; pts.forEach(([a, b, c], i) => { const cw = m[3] * a + m[7] * b + m[11] * c + m[15], d = Math.hypot(((m[0] * a + m[4] * b + m[8] * c) / cw + lastView.sx + 1) / 2 * W - x, (1 - ((m[1] * a + m[5] * b + m[9] * c) / cw + lastView.sy)) / 2 * H - y); if (d < far) { far = d; best = i; } }); return far < Math.min(W, H) * 0.14 ? best : -1; };
   resize();
-  loadCar().then(model => { smooth = carRenderer(gl, build, 2.45, model); wake(); }).catch(e => { console.info("Keeping the block car:", e.message); });
-  return { blast, wake, nearest, partAt, stages: () => smooth?.stages ?? [], get: k => shapes[k] ??= SHAPES[k]() };
+  (async () => { for (const [name, view, file] of [["car", carView, "gt3"], ["keyboard", keyboardView, "keyboard"]]) try { models[name] = view(gl, build, await loadModel(file)); wake(); } catch (e) { console.info(`Keeping the block ${name}:`, e.message); } })();
+  return { blast, wake, nearest, partAt, get: k => shapes[k] ??= SHAPES[k]() };
 }

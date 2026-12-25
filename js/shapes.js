@@ -1,5 +1,7 @@
 // Every formation the blocks can take. Each returns typed arrays: P position, S size, C colour.
 import { N, TAU, INK, WHITE, RED, BLUE, YELLOW, GREEN, SKY, PINK, ORANGE, seeded, rgb, pack, vox, line, word } from "./kit.js";
+import { TONES } from "./keyboard.js";
+import { BLOCKS as KEYS, CELL as KEY_CELL, MATS as KEY_MATS } from "./key-blocks.js";
 import { globe, car, builds, mission } from "./scenes.js";
 export { N, seeded };
 
@@ -10,41 +12,52 @@ export const SHAPES = {
     for (let i = 0; i < N; i++) out.push([(i % cols - cols / 2) * st, 0, (Math.floor(i / cols) - 36.5) * st, [st * 0.8, 0.12, st * 0.8], WHITE]);
     const rank = Array.from({ length: N }, (_, i) => i); for (let i = N - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [rank[i], rank[j]] = [rank[j], rank[i]]; }
     // duplicates sit together: 210 pages in 54 groups
-    const twins = new Uint8Array(N); for (let g = 0, left = 210; g < 54; g++) { const n = g < 48 ? 4 : 3, at = (Math.floor(g / 9) * 12 + 5) * cols + (g % 9) * 15 + 8; for (let k = 0; k < n && left; k++, left--) twins[at + (k % 2) * 2 + Math.floor(k / 2) * 2 * cols] = 1; }
-    const o = pack(out, 21, 9), white = rgb(WHITE), hot = rgb(YELLOW), cold = rgb(0x5575ff);
-    return Object.assign(o, { sort: { n: N }, tick(t) {
-      const { n, groups } = o.sort;
+    const kind = new Uint8Array(N); for (let g = 0, left = 210; g < 54; g++) { const n = g < 48 ? 4 : 3, at = (Math.floor(g / 9) * 12 + 5) * cols + (g % 9) * 9 + 52; for (let k = 0; k < n && left; k++, left--) kind[at + (k % 2) * 2 + Math.floor(k / 2) * 2 * cols] = 3; }
+    // redirects gather on the left with a ragged edge, scanned pages fill the rest. 1 redirect, 2 scanned, 3 twin (also scanned)
+    Array.from({ length: N }, (_, i) => i).filter(i => !kind[i]).map(i => [i % cols + rnd() * 16 + Math.sin(Math.floor(i / cols) * 0.35) * 7, i]).sort((a, b) => a[0] - b[0]).forEach(([, i], k) => { kind[i] = k < 2800 ? 1 : k < 2800 + 7283 - 210 ? 2 : 0; });
+    const o = pack(out, 21, 9), tone = { white: rgb(WHITE), cold: rgb(0x4a66f2), redirect: rgb(ORANGE), scan: rgb(0x22c98a), twin: rgb(0xff8fbb), pdf: rgb(YELLOW) }, by = [tone.white, tone.redirect, tone.scan, tone.twin];
+    const test = { all: () => 1, redirect: i => kind[i] === 1, pdf: i => rank[i] < 3490, scan: i => kind[i] > 1, twin: i => kind[i] === 3 }, now = new Float32Array(N).fill(1);
+    return Object.assign(o, { sort: { id: "all" }, tick(t, q, dt, idle, still) {
+      const id = o.sort.id, all = id === "all", hit = test[id], tall = id === "twin" ? 2.4 : 1, g = still ? 1 : Math.min(1, dt * 7);
       for (let i = 0; i < N; i++) {
-        const x = o.P[i * 3], z = o.P[i * 3 + 2], wave = Math.sin(x * 0.55 + t * 1.1) * Math.cos(z * 0.6 - t * 0.7);
-        const on = n === N ? 2 : groups ? twins[i] : rank[i] < n ? 1 : 0, h = on === 2 ? 0.45 + wave * 0.32 : on ? (groups ? 2.4 : 1) + wave * 0.25 : 0.06;
-        o.S[i * 3 + 1] = h; o.P[i * 3 + 1] = h / 2 + (on === 2 ? wave * 0.5 : 0) - 0.4;
-        if (groups && on) o.S[i * 3] = o.S[i * 3 + 2] = 0.26; else o.S[i * 3] = o.S[i * 3 + 2] = 0.12;
-        const c = on === 2 ? white : on ? hot : cold; o.C[i * 3] = c[0]; o.C[i * 3 + 1] = c[1]; o.C[i * 3 + 2] = c[2];
+        const j = i * 3, x = o.P[j], z = o.P[j + 2], wave = Math.sin(x * 0.55 + t * 1.1) * Math.cos(z * 0.6 - t * 0.7), on = hit(i); now[i] += ((on ? 1 : 0) - now[i]) * g;
+        const h = all ? 0.45 + wave * 0.32 : 0.06 + now[i] * (tall + wave * 0.25); o.S[j + 1] = h; o.P[j + 1] = h / 2 + (all ? wave * 0.5 : 0) - 0.4; o.S[j] = o.S[j + 2] = id === "twin" && on ? 0.26 : 0.12;
+        const c = all ? by[kind[i]] : on ? tone[id] : tone.cold; o.C[j] = c[0]; o.C[j + 1] = c[1]; o.C[j + 2] = c[2];
       }
     } });
   },
   keyboard() {
-    const F = { A: "010101111101101", B: "110101110101110", C: "011100100100011", D: "110101101101110", E: "111100110100111", F: "111100110100100", G: "011100101101011", H: "101101111101101", I: "111010010010111", J: "001001001101010", K: "101101110101101", L: "100100100100111", M: "101111111101101", N: "110101101101101", O: "010101101101010", P: "110101110100100", Q: "010101101110011", R: "110101110101101", S: "011100010001110", T: "111010010010010", U: "101101101101111", V: "101101101101010", W: "101101111111101", X: "101101010101101", Y: "101101010010010", Z: "111001010100111" };
-    const st = 0.17, out = [], owner = [], keys = {};
-    const key = (name, x0, z0, w, face) => { keys[name] = 0; for (let x = 0; x < w; x++) for (let z = 0; z < 7; z++) { const mark = F[name] && x > 1 && x < 5 && z > 0 && z < 6 && F[name][(z - 1) * 3 + x - 2] === "1"; out.push([x0 + x * st, 0, z0 + z * st, [st * 0.96, 0.8, st * 0.96], mark ? INK : face]); owner.push(name); } };
-    ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"].forEach((row, r) => [...row].forEach((c, i) => key(c, -6.8 + r * 0.5 + i * 1.36, -2.7 + r * 1.36, 7, WHITE)));
-    key("ENTER", -6.8 + 0.5 + 9 * 1.36, -1.34, 5, BLUE); key("ESCAPE", -6.8 + 1 + 7 * 1.36, 0.02, 14, RED); key(" ", -4.4, 1.38, 51, WHITE);
-    for (let x = 0; x < 30; x++) for (let z = 0; z < 13; z++) { out.push([-7.25 + x * 0.5, -0.75, -3.1 + z * 0.5, [0.5, 0.5, 0.5], INK]); owner.push(""); }
-    const o = pack(out, 15, 8, { press: k => { if (k in keys) keys[k] = 1; } }), show = "HELLO "; let beat = -1;
-    o.tick = (t, q, dt, idle) => { const b = Math.floor(t * 2.2); if (b !== beat) { beat = b; if (idle > 3) o.press(show[((b % 6) + 6) % 6]); } for (const k in keys) keys[k] = Math.max(0, keys[k] - dt * 2.6); for (let i = 0; i < o.n; i++) if (owner[i]) o.P[i * 3 + 1] = -keys[owner[i]] * 0.55; };
+    const U = 4.3, raw = Uint8Array.from(atob(KEYS), c => c.charCodeAt(0)), look = { keywhite: 0xf3f1ea, keygrey: 0x99a0ac, keyblue: BLUE, keyred: RED, keyink: INK, keylight: WHITE, casemetal: 0x2b2f39, gloss: 0x101218, screen: 0x0a1424, metal: 0xc4c8cf, led: BLUE, redcover: RED }, out = [];
+    for (let i = 0; i < raw.length; i += 5) out.push([(raw[i] * 0.02 - 2.55) * U, (raw[i + 1] * 0.008 - 0.1) * U, (raw[i + 2] * 0.01 - 1.27) * U, KEY_CELL * U * 1.02, look[KEY_MATS[raw[i + 3]]] ?? INK]);
+    const o = pack(out, 15.6, 9.4, { solid: "keyboard", push: 0.35, keys: {}, led: [...TONES.idle], screen: ["Press Tab to start testing", "", "idle"] }); let want = TONES.idle, calmAt = 0, hint = 1;
+    const key = c => o.keys[c] ??= { y: 0, v: 0, held: 0, a: 0, tone: TONES.idle };
+    o.hold = (c, on) => { hint = 0; key(c).held = on ? 9 : 0; };
+    o.press = c => { hint = 0; key(c).held = 0.13; };
+    o.flash = (c, tone) => { const k = key(c); k.a = 1; k.tone = TONES[tone]; want = TONES[tone]; calmAt = 2.6; };
+    o.say = (left, right, tone) => { o.screen = [left, right, tone]; };
+    o.tick = (t, q, dt, idle, still) => {
+      if ((calmAt -= dt) < 0) want = TONES.idle; for (let i = 0; i < 3; i++) o.led[i] += (want[i] - o.led[i]) * (still ? 1 : Math.min(1, dt * 6));
+      // until the first press, Tab breathes to show where to begin
+      if (hint) { const k = key("Tab"); k.tone = TONES.ok; k.a = still ? 0.5 : 0.3 + 0.3 * Math.sin(t * 3); }
+      for (const c in o.keys) { const k = o.keys[c], to = k.held > 0 ? 1 : 0; if (k.held < 5) k.held -= dt; if (still) k.y = to; else { k.v += ((to - k.y) * 900 - k.v * 38) * dt; k.y = Math.max(0, Math.min(1.05, k.y + k.v * dt)); } if (!(hint && c === "Tab")) k.a = Math.max(0, k.a - dt * 0.55); }
+    };
     return o;
   },
   jarvis() {
+    // three rings around a core: yellow wakes, white hears, blue thinks, and the core speaks
     const out = [], n = 3400, ring = [[3.4, 0.5, 0.2, 900, YELLOW, 0.7], [4.2, -0.9, 0.5, 1100, WHITE, -0.5], [5, 1.35, -0.3, 1300, SKY, 0.35]], meta = [];
     for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + 0.5) / n, r = Math.sqrt(1 - y * y), a = i * 2.39996; out.push([Math.cos(a) * r, y, Math.sin(a) * r, 0.13, i % 7 ? BLUE : WHITE]); meta.push(-1); }
     ring.forEach(([r, , , c, col], k) => { for (let i = 0; i < c; i++) { out.push([r, 0, 0, (i % (c / 4 | 0)) < 40 ? 0.24 : 0.1, col]); meta.push(k); } });
-    const base = Float32Array.from(out.flatMap(p => p.slice(0, 3))), at = [0, n, n + 900, n + 2000], o = pack(out, 10, 10);
-    o.tick = t => { for (let i = 0; i < o.n; i++) {
-      const k = meta[i], j = i * 3;
-      if (k < 0) { const x = base[j], y = base[j + 1], z = base[j + 2], s = 2.1 + Math.sin(x * 4 + t * 2) * Math.sin(y * 5 - t * 1.6) * 0.28, c = Math.cos(t * 0.4), d = Math.sin(t * 0.4); o.P[j] = (x * c - z * d) * s; o.P[j + 1] = y * s; o.P[j + 2] = (x * d + z * c) * s; continue; }
-      const [r, tx, tz, c, , v] = ring[k], m = i - at[k + 1], a = m / c * TAU + t * v, w = (m % 3 - 1) * 0.13; let x = Math.cos(a) * r, y = w, z = Math.sin(a) * r;
-      const y1 = y * Math.cos(tx) - z * Math.sin(tx), z1 = y * Math.sin(tx) + z * Math.cos(tx); o.P[j] = x * Math.cos(tz) - y1 * Math.sin(tz); o.P[j + 1] = x * Math.sin(tz) + y1 * Math.cos(tz); o.P[j + 2] = z1;
-    } };
+    const base = Float32Array.from(out.flatMap(p => p.slice(0, 3))), at = [0, n, n + 900, n + 2000], o = pack(out, 10.4, 10.4, { stage: -1, talk: 0 }), S0 = o.S.slice(), C0 = o.C.slice(), lit = [1, 1, 1, 1], turn = [0, 0, 0]; let talk = 0;
+    o.tick = (t, q, dt, idle, still) => {
+      const g = still ? 1 : Math.min(1, dt * 5); talk += (o.talk - talk) * g; for (let k = 0; k < 4; k++) lit[k] += ((o.stage < 0 ? 0.6 : o.stage === k ? 1 : 0) - lit[k]) * g; ring.forEach((r, k) => { turn[k] += dt * r[5] * (0.5 + lit[k] * 2.2); });
+      const voice = talk * (0.45 + 0.55 * Math.abs(Math.sin(t * 7.3) * Math.sin(t * 3.1 + 1)));
+      for (let i = 0; i < o.n; i++) {
+        const k = meta[i], j = i * 3, L = lit[k < 0 ? 3 : k], shade = 0.34 + L * 0.66; for (let c = 0; c < 3; c++) o.C[j + c] = C0[j + c] * shade;
+        if (k < 0) { const x = base[j], y = base[j + 1], z = base[j + 2], s = 1.95 + L * 0.2 + Math.sin(x * 4 + t * 2) * Math.sin(y * 5 - t * 1.6) * 0.2 + voice * 0.5 * Math.sin(y * 11 + t * 14) * Math.sin(x * 7 - t * 9), c = Math.cos(t * 0.4), d = Math.sin(t * 0.4); o.P[j] = (x * c - z * d) * s; o.P[j + 1] = y * s; o.P[j + 2] = (x * d + z * c) * s; continue; }
+        const [r0, tx, tz, c] = ring[k], m = i - at[k + 1], hear = k === 1 ? voice * Math.sin(m * 0.23 + t * 11) * 0.28 : 0, r = r0 * (1 + (L - 0.6) * 0.06) + hear * L, a = m / c * TAU + turn[k], w = (m % 3 - 1) * 0.13, x = Math.cos(a) * r, y = w, z = Math.sin(a) * r;
+        const y1 = y * Math.cos(tx) - z * Math.sin(tx), z1 = y * Math.sin(tx) + z * Math.cos(tx); o.P[j] = x * Math.cos(tz) - y1 * Math.sin(tz); o.P[j + 1] = x * Math.sin(tz) + y1 * Math.cos(tz); o.P[j + 2] = z1; const s = S0[j] * (0.75 + L * 0.6); o.S[j] = o.S[j + 1] = o.S[j + 2] = s;
+      } };
     return o;
   },
   llm() {

@@ -108,7 +108,7 @@ export function car() {
   const U = 2.45, raw = Uint8Array.from(atob(BLOCKS), c => c.charCodeAt(0)), n = raw.length / 5, puffs = 150, hubs = [[1.27, 0.35], [-1.187, 0.367]], out = [], meta = [];
   for (let i = 0; i < n; i++) { const [a, b, c, m, w] = raw.subarray(i * 5, i * 5 + 5), k = PAINTED[MATS[m]] ?? 0x2a2c32; out.push([(a * 0.02 - 2.55) * U, (b * 0.008 - 0.68) * U, (c * 0.01 - 1.27) * U, CELL * U * 1.02, k === 1 ? WHITE : k]); meta.push({ paint: k === 1, hub: w ? hubs[w > 2 ? 1 : 0] : null }); }
   for (let i = 0; i < puffs; i++) { out.push([-2.4 * U, -0.33 * U, 0, 0.1, 0x9aa3b8]); meta.push({ puff: i }); }
-  const start = rgb(0x3b3c3f), o = pack(out, 11.9, 5.6, { paint: start, engine: false, step: 0, push: 0.3, solid: 1, unit: U, open: 0, rev: 0, spin: 0, shown: [...start] }), P0 = o.P.slice(), paint = [...start]; let rev = 0, spin = 0;
+  const start = rgb(0x3b3c3f), o = pack(out, 11.9, 5.6, { paint: start, engine: false, step: 0, push: 0.3, solid: "car", open: 0, rev: 0, spin: 0, shown: [...start] }), P0 = o.P.slice(), paint = [...start]; let rev = 0, spin = 0;
   o.tick = (t, q, dt, idle, still) => {
     const g = still ? 1 : Math.min(1, dt * 5); rev += ((o.engine ? 1 : 0) - rev) * g; spin -= dt * rev * 17; for (let k = 0; k < 3; k++) paint[k] += (o.paint[k] - paint[k]) * g;
     // each step of the teardown gets the same share of the way
