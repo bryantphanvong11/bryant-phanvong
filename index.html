@@ -6,7 +6,7 @@
 <title>Bryant Phanvong</title>
 <meta name="description" content="Bryant Phanvong studies computer science at the University of Washington’s Allen School and builds AI that runs on local hardware, plus web tools for Renton businesses.">
 <meta property="og:title" content="Bryant Phanvong">
-<meta property="og:description" content="A portfolio made of 10,187 blocks. Scroll and they rebuild themselves.">
+<meta property="og:description" content="Shake the globe, then scroll. 10,187 blocks rebuild into everything I make.">
 <meta property="og:image" content="https://bryantphanvong11.github.io/bryant-phanvong/assets/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://bryantphanvong11.github.io/bryant-phanvong/">
@@ -27,23 +27,29 @@
 <canvas id="blocks" aria-hidden="true"></canvas>
 <nav class="index" aria-label="Jump to a section"></nav>
 <main>
-<section class="ch  full" id="home" data-shape="name" data-side="full" data-move="burst" data-yaw="0" data-pitch="0.06" data-swing="0.5" data-label="Start" style="--bg:#ffffff;--fg:#0b0d14">
+<section class="ch left" id="home" data-shape="globe" data-side="left" data-move="burst" data-yaw="0.12" data-pitch="0.13" data-swing="0.9" data-label="Start" style="--bg:#14506b;--fg:#ffffff">
   <div class="hold"><div class="copy">
-    <h1>Bryant Phanvong</h1>
-    <p class="big">I study computer science at UW and build AI that runs close to home.</p>
-    <p class="try"><span class="mouse">Push the letters around, or click to blow them up.</span><span class="touch">Tap the letters to blow them up.</span></p>
+    <h1>Bryant’s world. <span>Go on, shake it.</span></h1>
+    <p class="big" id="place" aria-live="polite">Renton, under Mount Rainier. I build websites and tools for businesses here.</p>
+    <div class="btns"><button class="btn" type="button" id="shake">Shake the globe</button></div>
+    <p class="try"><span class="mouse">Or grab it and shake it yourself. Every shake shows another part of my life.</span><span class="touch">Or tap it. Every shake shows another part of my life.</span></p>
   </div></div>
 </section>
-<section class="ch  right" id="about" data-shape="portrait" data-side="right" data-move="swirl" data-yaw="0" data-pitch="0.04" data-swing="0.9" data-label="About" style="--bg:#e9edf5;--fg:#0b0d14">
+<section class="ch right" id="about" data-shape="car" data-side="right" data-move="swirl" data-yaw="-0.65" data-pitch="0.24" data-swing="0.3" data-label="About" style="--bg:#e9edf5;--fg:#0b0d14">
   <div class="hold"><div class="copy">
-    <h2 id="hello" aria-live="polite">Hi, I’m Bryant.</h2>
+    <div class="hey"><img src="assets/face.jpg" width="300" height="300" alt="Bryant in a suit and tie"><h2 id="hello" aria-live="polite">Hi, I’m Bryant.</h2></div>
     <div class="chips" role="group" aria-label="Greeting language">
       <button type="button" aria-pressed="true" data-lang="en" data-say="Hi, I’m Bryant.">English</button>
       <button type="button" aria-pressed="false" data-lang="vi" data-say="Xin chào, mình là Bryant." class="sys">Tiếng Việt</button>
       <button type="button" aria-pressed="false" data-lang="yue-Hant" data-say="你好，我係 Bryant。" class="sys">廣東話</button>
     </div>
     <p class="big">I’m a Costco Scholar at the Paul G. Allen School. I want small businesses to have AI that’s cheap, private and runs on a computer they own.</p>
-    <p>I test that on myself first, with a 70-billion-parameter model on the Mac Studio on my desk. I’ve also put more than 80 volunteer hours into AI development for a nonprofit. Away from a keyboard, it’s cars, home projects and photography.</p>
+    <p class="extra">I’ve put more than 80 volunteer hours into AI development for a nonprofit. Away from a keyboard, it’s cars, home projects and photography.</p>
+    <div class="garage">
+      <p class="kind">Porsche 911 GT3 RS</p>
+      <div id="paints" role="group" aria-label="Paint colour"></div>
+      <div class="btns"><button class="btn" type="button" id="engine">Start the engine</button><button class="btn" type="button" id="apart">Take it apart</button></div>
+    </div>
   </div></div>
 </section>
 <section class="ch  full" id="pages" data-shape="pages" data-side="full" data-move="sweep" data-yaw="0" data-pitch="0.62" data-swing="0.35" data-label="10,187 pages" style="--bg:#1434cc;--fg:#ffffff">
@@ -142,6 +148,14 @@
     <div class="btns"><a class="btn" href="https://bryantphanvong11.github.io/Momoya/" target="_blank" rel="noopener">Visit the site</a></div>
   </div></div>
 </section>
+<section class="ch left" id="next" data-shape="builds" data-side="left" data-move="rain" data-yaw="0.6" data-pitch="0.62" data-swing="0.5" data-label="Next builds" style="--bg:#0b5fa5;--fg:#ffffff">
+  <div class="hold"><div class="copy">
+    <h2>Under construction</h2>
+    <p>Every project I’m building gets its own lot. Pick one.</p>
+    <div class="chips" id="lots" role="group" aria-label="Projects being built"></div>
+    <div id="lot" aria-live="polite"></div>
+  </div></div>
+</section>
 <section class="ch flow left" id="experience" data-shape="cap" data-side="left" data-move="rain" data-yaw="0.5" data-pitch="0.3" data-swing="0.7" data-label="Experience" style="--bg:#ffffff;--fg:#0b0d14">
   <div class="copy long">
     <h2>Where I’ve worked</h2>
@@ -160,16 +174,16 @@
     <div class="btns"><a class="btn" href="images/Bryant-Phanvong-Resume.pdf" target="_blank" rel="noopener">View résumé (PDF)</a></div>
   </div>
 </section>
-<section class="ch flow climb left" id="future" data-shape="stairs" data-side="left" data-move="sweep" data-yaw="-0.35" data-pitch="0.25" data-swing="0.5" data-label="Future" style="--bg:#0a2463;--fg:#ffffff">
+<section class="ch flow climb left" id="future" data-shape="mission" data-side="left" data-move="sweep" data-yaw="-0.3" data-pitch="0.1" data-swing="0.5" data-label="Future" style="--bg:#1a4a94;--fg:#ffffff">
   <div class="steps">
     <h2 class="copy">Where I’m headed</h2>
     <ol>
-      <li class="copy"><p class="kind">Working now</p><h3>Path</h3><p class="big">Turning my study hours into a 3D city I can walk through.</p></li>
-      <li class="copy"><p class="kind">Building</p><h3>Item Finder</h3><p class="big">Point an iPhone at a room, and a local model finds the thing you’re looking for.</p></li>
-      <li class="copy"><p class="kind">Building</p><h3>HVAC intake agent</h3><p class="big">A free assistant that takes service requests and sends each one to the right person. It runs locally.</p></li>
-      <li class="copy"><p class="kind">Idea</p><h3>Token Tracker</h3><p class="big">A browser overlay that shows how hard a local model is working, in tokens per second.</p></li>
-      <li class="copy"><p class="kind">2030</p><h3>Graduate from UW</h3><p class="big">B.S. in computer science, then a career in AI and machine learning.</p></li>
-      <li class="copy"><p class="kind">By age 25</p><h3>$1 million invested</h3><p class="big">Scroll on for the math.</p></li>
+      <li class="copy"><p class="kind">Now</p><h3>Put in the hours</h3><p class="big">My target is 10 hours of study a week, logged in Path, the dashboard I built for it.</p><ul><li>Working on Java fundamentals, like interfaces</li><li>A written reflection at the end of every week</li></ul></li>
+      <li class="copy"><p class="kind">Next</p><h3>Land an internship</h3><p class="big">Software engineering is the goal. I’ve already done one in automation, at SwatchJunkie Creative.</p><ul><li>Open to internships now</li><li>Taught code for two years at Code Ninjas</li></ul></li>
+      <li class="copy"><p class="kind">Along the way</p><h3>AI that small businesses own</h3><p class="big">Cheap, private and running on a computer they own.</p><ul><li>First one: an HVAC intake agent that routes service requests</li><li>Tested on myself first, on the Mac Studio on my desk</li></ul></li>
+      <li class="copy"><p class="kind">2030</p><h3>Graduate from UW</h3><p class="big">B.S. in computer science from the Paul G. Allen School, as a Costco Scholar.</p><ul><li>Associate degree finished in June 2026</li></ul></li>
+      <li class="copy"><p class="kind">After that</p><h3>A career in AI and machine learning</h3><p class="big">The long-term plan, and it has already started.</p><ul><li>Made a tiny language model from scratch</li><li>Finished Kaggle’s beginner and intermediate machine learning</li></ul></li>
+      <li class="copy"><p class="kind">By age 25</p><h3>$1 million invested</h3><p class="big">A flag in the ground. Scroll on for the math.</p></li>
     </ol>
   </div>
 </section>
@@ -202,6 +216,6 @@
   </div></div>
 </section>
 </main>
-<footer style="--bg:#0b0d14;--fg:#ffffff"><span>© 2026 Bryant Phanvong</span><a href="#home">Back to the first block</a></footer>
+<footer style="--bg:#0b0d14;--fg:#ffffff"><span>© 2026 Bryant Phanvong</span><a href="#home">Back to the globe</a></footer>
 </body>
 </html>

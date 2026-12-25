@@ -11,12 +11,23 @@ const FS = `#version 300 es
 precision mediump float; in vec3 c; in vec3 q; in vec3 nn; flat in vec3 sz; out vec4 o;
 void main(){ vec3 e=(.5-abs(q))*sz+abs(nn)*9.; float d=min(e.x,min(e.y,e.z))/min(sz.x,min(sz.y,sz.z)); o=vec4(c*mix(.84,1.,smoothstep(.02,.1,d)),1.); }`;
 
-export async function start({ canvas, chapters, photo, calm }) {
+// the glass of the snow globe: one disc behind the blocks for the sky, one in front for the shine
+const GV = `#version 300 es
+uniform mat4 vp; uniform vec2 shift; uniform vec3 mid, ax, ay; out vec2 q;
+void main(){ q=vec2(gl_VertexID%2,gl_VertexID/2)*2.-1.; gl_Position=vp*vec4(mid+ax*q.x+ay*q.y,1.); gl_Position.xy+=shift*gl_Position.w; }`;
+const GF = `#version 300 es
+precision mediump float; in vec2 q; uniform vec3 top, low; uniform float front, show; out vec4 o;
+void main(){ float d=length(q), in_=1.-smoothstep(.985,1.,d); if(d>1.) discard;
+  if(front<.5){ vec3 c=mix(low,top,smoothstep(-.55,.75,q.y)); o=vec4(c,1.)*in_*show; return; }
+  float rim=pow(d,9.)*.55, a=length((q-vec2(-.46,.5))*mat2(.78,-.62,.62,.78)*vec2(1.,2.6)), shine=(1.-smoothstep(.2,.34,a))*.34, b=length(q-vec2(.6,-.45)), dot_=(1.-smoothstep(.04,.07,b))*.35;
+  float k=clamp(rim+shine+dot_,0.,1.)*in_*show; o=vec4(vec3(1.),1.)*k; }`;
+
+export async function start({ canvas, chapters, calm, tap }) {
   const gl = canvas.getContext("webgl2", { antialias: true, alpha: true, powerPreference: "high-performance" });
   if (!gl) throw new Error("WebGL2 unavailable");
-  const prog = gl.createProgram();
-  for (const [t, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(prog, s); }
-  gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("Shader failed: " + gl.getProgramInfoLog(prog));
+  const build = (vs, fs) => { const p = gl.createProgram(); for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); }
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error("Shader failed: " + gl.getProgramInfoLog(p)); return p; };
+  const prog = build(VS, FS), pane = build(GV, GF), G = Object.fromEntries(["vp", "shift", "mid", "ax", "ay", "top", "low", "front", "show"].map(k => [k, gl.getUniformLocation(pane, k)]));
   gl.useProgram(prog); const uVP = gl.getUniformLocation(prog, "vp"), uShift = gl.getUniformLocation(prog, "shift");
   const cube = []; for (let a = 0; a < 3; a++) for (const s of [-1, 1]) { const u = (a + 1) % 3, v = (a + 2) % 3; for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { const p = [0, 0, 0], n = [0, 0, 0]; p[a] = s / 2; p[u] = i * s / 2; p[v] = j / 2; n[a] = s; cube.push(...p, ...n); } }
   const attr = (i, n, stride, off, div) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, stride, off); gl.vertexAttribDivisor(i, div); };
@@ -26,12 +37,13 @@ export async function start({ canvas, chapters, photo, calm }) {
 
   const rnd = seeded(1234), R = Float32Array.from({ length: N * 3 }, () => rnd()), X = new Float32Array(N * 3), V = new Float32Array(N * 3), T = new Float32Array(3), loose = new Float32Array(N);
   let W = 1, H = 1, tall = false, shapes = {}, dpr = Math.min(devicePixelRatio || 1, 2), slow = 0;
-  const shape = i => { const k = chapters[i].shape; return shapes[k] ??= SHAPES[k]({ tall, photo }); };
+  const shape = i => { const k = chapters[i].shape; return shapes[k] ??= SHAPES[k](); };
   const mouse = { x: 0, y: 0, on: false, sx: 0, sy: 0 }, blasts = [];
-  let turn = 0, turnV = 0, grab = null, idle = 9, time = 0, prev = 0, raf = 0, first = true, stalled = false;
+  const hand = { x: 0, y: 0, vx: 0, vy: 0, flips: 0, dir: 0 };
+  let turn = 0, turnV = 0, tilt = 0, here = 0, grab = null, idle = 9, time = 0, prev = 0, raf = 0, first = true, stalled = false, lastView = { sx: 0, sy: 0 };
 
   function resize() {
-    const t = innerWidth / innerHeight < 0.9; W = canvas.clientWidth; H = canvas.clientHeight; if (t !== tall) { tall = t; delete shapes.name; }
+    const t = innerWidth / innerHeight < 0.9; W = canvas.clientWidth; H = canvas.clientHeight; tall = t;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); gl.viewport(0, 0, canvas.width, canvas.height); wake();
   }
   // Which two chapters are on screen, and how far the change between them has got
@@ -47,7 +59,7 @@ export async function start({ canvas, chapters, photo, calm }) {
   }
   const m = new Float32Array(16);
   function camera(v) {
-    const cy = Math.cos(v.yaw), sy = Math.sin(v.yaw), cp = Math.cos(v.pitch), sp = Math.sin(v.pitch), r = [cy, 0, -sy], u = [-sy * sp, cp, -cy * sp], f = [sy * cp, sp, cy * cp], g = 1 / half, a = g / (W / H), n = 1, F = v.dist * 3 + 20;
+    const cy = Math.cos(v.yaw), sy = Math.sin(v.yaw), cp = Math.cos(v.pitch), sp = Math.sin(v.pitch), cz = Math.cos(v.roll || 0), sz = Math.sin(v.roll || 0), r0 = [cy, 0, -sy], u0 = [-sy * sp, cp, -cy * sp], r = r0.map((a, k) => a * cz + u0[k] * sz), u = u0.map((a, k) => a * cz - r0[k] * sz), f = [sy * cp, sp, cy * cp], g = 1 / half, a = g / (W / H), n = 1, F = v.dist * 3 + 20;
     for (let k = 0; k < 3; k++) { m[k * 4] = r[k] * a; m[k * 4 + 1] = u[k] * g; m[k * 4 + 2] = f[k] * -(F + n) / (F - n); m[k * 4 + 3] = -f[k]; }
     m[12] = 0; m[13] = 0; m[14] = v.dist * (F + n) / (F - n) - 2 * F * n / (F - n); m[15] = v.dist; return { r, u, f };
   }
@@ -60,9 +72,16 @@ export async function start({ canvas, chapters, photo, calm }) {
     if (p < 1 && A !== B) A.tick?.(time, w.qa, calm ? 0 : dt, idle, calm); if (p > 0) B.tick?.(time, w.qb, calm ? 0 : dt, idle, calm);
     const va = view(w.a, w.qa), vb = view(w.b, w.qb), e = ease(p), v = {}; for (const k in va) v[k] = mix(va[k], vb[k], e);
     mouse.sx += ((mouse.on ? mouse.x / W - 0.5 : 0) - mouse.sx) * 0.06; mouse.sy += ((mouse.on ? mouse.y / H - 0.5 : 0) - mouse.sy) * 0.06;
-    if (!grab) { turn += turnV; turnV *= 0.94; turn *= 0.985; }
-    v.yaw += turn + mouse.sx * 0.35; v.pitch = clamp(v.pitch + mouse.sy * 0.2, 0.02, 1.35);
-    const ax = camera(v), pull = 1 - Math.exp(-dt * 9), hitR = Math.min(W, H) * 0.13, unit = v.dist * half * 2 / H, push = mouse.on && !calm && !grab;
+    here = p > 0.5 ? w.b : w.a; const orbit = chapters[here].orbit, globe = B.glass ? p : A.glass ? 1 - p : 0, G0 = B.glass ? B : A;
+    // the car keeps the angle you leave it at and turns by itself; everything else swings back
+    if (!grab) { turn += turnV; turnV *= 0.94; if (orbit) { if (!calm) turn += dt * 0.38; } else { turn -= Math.round(turn / 6.28318) * 6.28318; turn *= 0.97; tilt *= 0.95; } }
+    v.yaw += turn + mouse.sx * 0.35; v.pitch = clamp(v.pitch + tilt + mouse.sy * 0.2, 0.02, 1.35);
+    if (globe) {
+      // the globe follows your hand, rattles, and swings back to its place
+      for (const a of ["x", "y"]) { if (!grab) { hand["v" + a] += (-hand[a] * 130 - hand["v" + a] * 9) * dt; hand[a] += hand["v" + a] * dt; } }
+      const amp = calm ? 0 : Math.exp(-G0.sh * 2.6) * Math.min(1, G0.sh * 12) * globe; v.sx += hand.x * globe + Math.sin(G0.sh * 27) * amp * 0.055; v.sy += hand.y * globe + Math.sin(G0.sh * 21 + 1) * amp * 0.03; v.roll = (hand.x * -0.7) * globe + Math.sin(G0.sh * 24) * amp * 0.13;
+    } else hand.x = hand.y = hand.vx = hand.vy = 0;
+    const ax = camera(v), pull = 1 - Math.exp(-dt * 9), hitR = Math.min(W, H) * 0.13, unit = v.dist * half * 2 / H, push = mouse.on && !calm && !grab, touchy = mix(A.push ?? 1, B.push ?? 1, e);
     for (let i = 0; i < N; i++) {
       const j = i * 3, r0 = R[j], r1 = R[j + 1], r2 = R[j + 2], bx = B.P[j], by = B.P[j + 1];
       // each block leaves at its own moment, so the change travels through the shape
@@ -76,7 +95,7 @@ export async function start({ canvas, chapters, photo, calm }) {
       }
       if (push) {
         const cw = m[3] * X[j] + m[7] * X[j + 1] + m[11] * X[j + 2] + m[15], dx = ((m[0] * X[j] + m[4] * X[j + 1] + m[8] * X[j + 2]) / cw + v.sx + 1) / 2 * W - mouse.x, dy = (1 - ((m[1] * X[j] + m[5] * X[j + 1] + m[9] * X[j + 2]) / cw + v.sy)) / 2 * H - mouse.y, d = Math.hypot(dx, dy);
-        if (d < hitR) { const f = (1 - d / hitR) ** 2 * 60 * unit * (0.6 + r1), gx = dx / (d || 1) * f, gy = -dy / (d || 1) * f; x += ax.r[0] * gx + ax.u[0] * gy + ax.f[0] * f * 0.8; y += ax.r[1] * gx + ax.u[1] * gy + ax.f[1] * f * 0.8; z += ax.r[2] * gx + ax.u[2] * gy + ax.f[2] * f * 0.8; }
+        if (d < hitR) { const f = (1 - d / hitR) ** 2 * 60 * touchy * unit * (0.6 + r1), gx = dx / (d || 1) * f, gy = -dy / (d || 1) * f; x += ax.r[0] * gx + ax.u[0] * gy + ax.f[0] * f * 0.8; y += ax.r[1] * gx + ax.u[1] * gy + ax.f[1] * f * 0.8; z += ax.r[2] * gx + ax.u[2] * gy + ax.f[2] * f * 0.8; }
       }
       for (const b of blasts) {
         const cw = m[3] * X[j] + m[7] * X[j + 1] + m[11] * X[j + 2] + m[15], dx = ((m[0] * X[j] + m[4] * X[j + 1] + m[8] * X[j + 2]) / cw + v.sx + 1) / 2 * W - b.x, dy = (1 - ((m[1] * X[j] + m[5] * X[j + 1] + m[9] * X[j + 2]) / cw + v.sy)) / 2 * H - b.y, d = Math.hypot(dx, dy);
@@ -95,8 +114,13 @@ export async function start({ canvas, chapters, photo, calm }) {
       data[o + 9] = calm ? 0 : (mid > 0.001 ? mid * (r1 - 0.5) * 9 : 0) + Math.min(3, Math.max(0, off - 0.05)) * (r2 - 0.5) * 3;
     }
     blasts.length = 0; first = false;
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); gl.uniformMatrix4fv(uVP, false, m); gl.uniform2f(uShift, v.sx, v.sy);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, N);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const glass = front => { const { y, r, top, low } = G0.glass, d = v.dist, R0 = r * ease(globe) / Math.sqrt(1 - (r / d) ** 2); gl.useProgram(pane); gl.uniformMatrix4fv(G.vp, false, m); gl.uniform2f(G.shift, v.sx, v.sy); gl.uniform3f(G.mid, 0, y, 0); gl.uniform3f(G.ax, ...ax.r.map(a => a * R0)); gl.uniform3f(G.ay, ...ax.u.map(a => a * R0)); gl.uniform3f(G.top, ...top); gl.uniform3f(G.low, ...low); gl.uniform1f(G.front, front); gl.uniform1f(G.show, ease(clamp(globe * 1.6 - 0.6)));
+      gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST); };
+    if (globe > 0.01) glass(0);
+    gl.useProgram(prog); gl.uniformMatrix4fv(uVP, false, m); gl.uniform2f(uShift, v.sx, v.sy); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, N);
+    if (globe > 0.01) glass(1);
+    lastView = v;
     if (!calm) wake();
   }
   const wake = () => { if (!raf && !stalled) raf = requestAnimationFrame(frame); };
@@ -104,14 +128,22 @@ export async function start({ canvas, chapters, photo, calm }) {
   canvas.addEventListener("webglcontextlost", () => { stalled = true; document.documentElement.classList.add("flat"); });
 
   const free = e => !e.target.closest("a,button,input,textarea,label,.copy,.bar,.steps");
-  addEventListener("pointermove", e => { if (e.pointerType === "touch") return; mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = free(e); idle = Math.min(idle, 9); if (grab) { turnV = (e.clientX - grab.x) * -0.006; turn += turnV; grab.far += Math.abs(e.clientX - grab.x); grab.x = e.clientX; } });
+  addEventListener("pointermove", e => {
+    if (e.pointerType !== "touch") { mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = free(e); idle = Math.min(idle, 9); }
+    if (!grab) return; const dx = e.clientX - grab.x, dy = e.clientY - grab.y; grab.far += Math.abs(dx) + Math.abs(dy); grab.x = e.clientX; grab.y = e.clientY; wake();
+    if (chapters[here].shape !== "globe") { turnV = dx * -0.006; turn += turnV; if (chapters[here].orbit && !grab.touch) tilt = clamp(tilt + dy * 0.004, -0.25, 0.9); return; }
+    hand.x = clamp(hand.x + dx / W * 2, -0.5, 0.5); hand.y = clamp(hand.y - dy / H * 2, -0.35, 0.35); const dir = Math.abs(dx) > 5 ? Math.sign(dx) : 0;
+    if (dir && dir !== hand.dir) { hand.dir = dir; if (++hand.flips > 2) { hand.flips = 0; shapes.globe.shake(); } }
+  });
   document.documentElement.addEventListener("pointerleave", () => { mouse.on = false; });
-  addEventListener("pointerdown", e => { if (free(e) && e.button === 0) { grab = { x: e.clientX, y: e.clientY, far: 0, touch: e.pointerType === "touch" }; if (!grab.touch) e.preventDefault(); } });
-  addEventListener("pointerup", e => { if (grab && grab.far < 8 && Math.abs(e.clientY - grab.y) < 10) blast(e.clientX, e.clientY); grab = null; });
+  addEventListener("pointerdown", e => { if (free(e) && e.button === 0) { hand.flips = 0; hand.dir = 0; grab = { x: e.clientX, y: e.clientY, far: 0, touch: e.pointerType === "touch" }; if (!grab.touch) e.preventDefault(); } });
+  addEventListener("pointerup", e => { if (grab && grab.far < 8 && !tap?.(chapters[here].shape, e.clientX, e.clientY)) blast(e.clientX, e.clientY); grab = null; });
   addEventListener("pointercancel", () => { grab = null; });
   addEventListener("selectstart", e => { if (grab) e.preventDefault(); });
   addEventListener("keydown", e => { if (e.target.closest?.("input,textarea") || e.metaKey || e.ctrlKey) return; const k = e.key === " " ? " " : e.key.toUpperCase(); if (shapes.keyboard) { shapes.keyboard.press(k); if (k.length === 1) idle = 0; wake(); } });
   const blast = (x = W / 2, y = H / 2, r = Math.min(W, H) * 0.32) => { if (!calm) { blasts.push({ x, y, r }); wake(); } };
+  // which of these points in the scene is closest to a spot on the screen
+  const nearest = (pts, x, y) => { let best = -1, far = Infinity; pts.forEach(([a, b, c], i) => { const cw = m[3] * a + m[7] * b + m[11] * c + m[15], d = Math.hypot(((m[0] * a + m[4] * b + m[8] * c) / cw + lastView.sx + 1) / 2 * W - x, (1 - ((m[1] * a + m[5] * b + m[9] * c) / cw + lastView.sy)) / 2 * H - y); if (d < far) { far = d; best = i; } }); return far < Math.min(W, H) * 0.14 ? best : -1; };
   resize();
-  return { blast, wake, get: k => shapes[k] ??= SHAPES[k]({ tall, photo }) };
+  return { blast, wake, nearest, get: k => shapes[k] ??= SHAPES[k]() };
 }

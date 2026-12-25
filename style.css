@@ -1,9 +1,10 @@
 @font-face{font-family:Rubik;src:url(assets/rubik.woff2) format("woff2");font-weight:300 900;font-display:swap}
 
 /* Each chapter sets one background and one text colour, always a strong pair. The blocks bring the rest. */
+@property --bg{syntax:"<color>";inherits:true;initial-value:#ffffff}
 :root{--pad:max(clamp(20px,5vw,84px),calc((100vw - 1500px)/2))}
 *{box-sizing:border-box;margin:0}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+html{touch-action:pan-y pinch-zoom;scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{background:#fff;color:#0b0d14;font:400 1.0625rem/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-weight:900;letter-spacing:-.035em;line-height:.98;text-wrap:balance}
 h2{font-size:clamp(2.5rem,5.4vw,5.4rem)}
@@ -64,11 +65,31 @@ button{cursor:pointer}
 
 /* first screen */
 .full .hold{align-items:end;padding-bottom:clamp(28px,6vh,64px)}
-#home .copy{width:min(100%,46rem)}
-#home .try{margin-top:10px}
 .try{font-weight:600}
-.js:not(.flat) h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-h1{font-size:clamp(4rem,15vw,15rem)}
+h1{font-size:clamp(2.7rem,5vw,5.2rem)}
+h1 span{display:block}
+#place{min-height:4.3em}
+/* the opening and the launch change colour while you watch */
+#home,#future{transition:--bg .9s}
+
+/* the car */
+.hey{display:flex;align-items:center;gap:18px}
+.hey img{width:clamp(72px,7vw,108px);height:auto;aspect-ratio:1;border-radius:10px;flex:none}
+#about h2{font-size:clamp(2.1rem,4vw,4rem)}
+.garage{border-top:3px solid var(--fg);padding-top:16px;display:grid;gap:12px}
+#paints{display:flex;gap:10px}
+#paints button{width:44px;height:44px;border:3px solid var(--bg);border-radius:8px;background:var(--paint);box-shadow:0 0 0 2px #0b0d1455;transition:transform .2s,box-shadow .2s}
+#paints button:hover{transform:translateY(-3px)}
+#paints [aria-pressed=true]{box-shadow:0 0 0 3px var(--fg)}
+
+/* building site */
+#next h2{font-size:clamp(2.1rem,3.7vw,3.8rem)}
+#lot{min-height:17.5em}
+#lot>*+*{margin-top:10px}
+#lot h3{font-size:clamp(1.5rem,2.2vw,2.2rem);font-weight:800}
+#lot dl{display:grid;grid-template-columns:auto 1fr;gap:6px 20px;margin-block:14px 0}
+#lot dt{font-weight:700}#lot dd{margin:0}
+#lot .more{display:inline-block;padding:8px 0;font-weight:700;text-decoration-thickness:3px}
 
 /* pages */
 #pages .hold{align-items:start;padding-top:clamp(84px,11vh,120px)}
@@ -105,10 +126,13 @@ h1{font-size:clamp(4rem,15vw,15rem)}
 
 .steps{padding-top:22vh}
 .steps>h2{width:min(46%,620px)}
-.steps li{min-height:88vh;display:flex;flex-direction:column;justify-content:center;width:min(42%,540px);box-shadow:none;background:none}
-.steps li>*{background:var(--bg)}
+.steps li li{list-style:none;min-height:0;display:block;width:auto;padding:8px 0 8px 26px;position:relative;font-weight:500}
+.steps li li::before{content:"";position:absolute;left:0;top:1.05em;width:11px;height:11px;background:#ffd02e;border-radius:2px}
+.steps ul{padding:0}
+.steps ol>li{min-height:100vh;display:flex;flex-direction:column;justify-content:center;width:min(42%,540px);box-shadow:none;background:none}
+.steps ol>li>*{background:var(--bg)}
 .steps h3{font-size:clamp(2.3rem,4.6vw,4.4rem);font-weight:900;letter-spacing:-.035em;line-height:1}
-.steps li>*+*{margin-top:12px}
+.steps ol>li>*+*{margin-top:12px}
 .steps .kind{align-self:start;padding:6px 14px;border-radius:6px;background:var(--fg);color:var(--bg)}
 
 /* million */
@@ -150,7 +174,7 @@ footer a{padding:6px 0}
   .index{display:none}
   .me span{display:none}
   .hold{align-items:end;padding-bottom:18px}
-  .copy,#home .copy{width:100%;box-shadow:0 0 16px 16px var(--bg)}
+  .copy{width:100%;box-shadow:0 0 16px 16px var(--bg)}
   .copy>*+*{margin-top:12px}
   .shot{display:none}
   #pages .hold{align-items:end;padding-top:0}
@@ -160,16 +184,23 @@ footer a{padding:6px 0}
   #pages .say{min-height:4.6em;font-size:1rem}
   .chips button{min-height:44px;padding:0 11px}
   .flow>.long{width:auto;padding-top:52svh}
-  .steps>h2,.steps li{width:auto}
+  .steps>h2,.steps ol>li{width:auto}
+  h1{font-size:min(2.7rem,10.6vw)}
+  #next h2{font-size:min(2.1rem,8.6vw)}
+  #place{min-height:4.3em}
+  #lot{min-height:15.5em}
+  .garage{padding-top:12px;gap:10px}
+  .garage .btn{padding:0 14px;min-height:46px}
+  .hey img{width:60px}
   .steps{padding-top:62svh}
-  .steps li{justify-content:end;padding-bottom:7vh}
+  .steps ol>li{justify-content:end;padding-bottom:7vh}
   .call-say{min-height:0}
   form textarea{height:84px}
 }
 @media (max-aspect-ratio:9/10) and (max-height:760px){
   body{font-size:1rem;line-height:1.45}
   .big{font-size:1.05rem}
-  #pages .btns,#trader .big,#million .big,#contact .copy>p:not(.links){display:none}
+  #home .try,#next .copy>p,.extra,.garage .kind,#lot dl :nth-last-child(-n+2),#pages .btns,#trader .big,#million .big,#contact .copy>p:not(.links){display:none}
 }
 @media (max-height:740px) and (min-aspect-ratio:1/1){
   #million,#contact{height:auto}

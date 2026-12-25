@@ -1,60 +1,10 @@
 // Every formation the blocks can take. Each returns typed arrays: P position, S size, C colour.
-export const N = 10187;            // one block for each page found in the internship crawl
-const TAU = Math.PI * 2;
-const INK = 0x14161f, WHITE = 0xffffff, RED = 0xff3b2f, BLUE = 0x1f4bff, YELLOW = 0xffc800, GREEN = 0x00a35e, SKY = 0x7cc6ff, PINK = 0xff7fb0, ORANGE = 0xff8a1f;
-export const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
-const rgb = h => [(h >> 16) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
-
-function pack(list, w, h, extra = {}) {
-  const P = new Float32Array(N * 3), S = new Float32Array(N * 3), C = new Float32Array(N * 3), n = Math.min(N, list.length);
-  // too many: thin them out evenly. too few: the spare blocks hide inside the visible ones
-  const pick = list.length > N ? i => list[Math.floor(i * list.length / N)] : i => list[i % n];
-  for (let i = 0; i < N; i++) {
-    const [x, y, z, s, c] = pick(i), show = i < n;
-    P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z;
-    for (let k = 0; k < 3; k++) S[i * 3 + k] = show ? (s.length ? s[k] : s) : 0;
-    C.set(typeof c === "number" ? rgb(c) : c, i * 3);
-  }
-  return { P, S, C, n, w, h, ...extra };
-}
-// fill a grid from a colour function and keep only the blocks you can see
-function vox([nx, ny, nz], st, f) {
-  const g = new Map(), key = (x, y, z) => x + 128 + (y + 128) * 256 + (z + 128) * 65536, out = [];
-  for (let x = -nx; x <= nx; x++) for (let y = -ny; y <= ny; y++) for (let z = -nz; z <= nz; z++) { const c = f(x * st, y * st, z * st, x, y, z); if (c != null) g.set(key(x, y, z), [x, y, z, c]); }
-  for (const [x, y, z, c] of g.values())
-    if (!(g.has(key(x + 1, y, z)) && g.has(key(x - 1, y, z)) && g.has(key(x, y + 1, z)) && g.has(key(x, y - 1, z)) && g.has(key(x, y, z + 1)) && g.has(key(x, y, z - 1)))) out.push([x * st, y * st, z * st, st * 0.94, c]);
-  return out;
-}
-const line = (a, b, st, s, c) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.ceil(d / st); return Array.from({ length: n + 1 }, (_, i) => [0, 1, 2].map(k => a[k] + (b[k] - a[k]) * i / n).concat([s, c])); };
-
-function word(rows, rowPx, depth, color) {
-  const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true }), pts = [];
-  const font = `900 ${rowPx * 1.42}px Rubik, Arial Black, sans-serif`; cx.font = font;
-  const W = Math.ceil(Math.max(...rows.map(r => cx.measureText(r).width))) + 4, H = Math.ceil(rowPx * 1.16) * rows.length + 4;
-  cv.width = W; cv.height = H; cx.font = font; cx.textAlign = "center"; cx.textBaseline = "alphabetic";
-  rows.forEach((r, i) => cx.fillText(r, W / 2, Math.ceil(rowPx * 1.16) * (i + 1) - 1));
-  const d = cx.getImageData(0, 0, W, H).data, st = 0.12;
-  for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (d[(y * W + x) * 4 + 3] > 120)
-    for (let z = 0; z < depth; z++) pts.push([(x - W / 2) * st, (H / 2 - y) * st, (z - depth / 2) * st, st * 0.95, color(x / W, y / H, z / depth)]);
-  return { pts, w: W * st, h: H * st };
-}
+import { N, TAU, INK, WHITE, RED, BLUE, YELLOW, GREEN, SKY, PINK, ORANGE, seeded, rgb, pack, vox, line, word } from "./kit.js";
+import { globe, car, builds, mission } from "./scenes.js";
+export { N, seeded };
 
 export const SHAPES = {
-  name({ tall }) {
-    const t = word(tall ? ["BRY", "ANT"] : ["BRYANT"], tall ? 26 : 24, tall ? 4 : 5, () => INK);
-    // one red block. It comes back later.
-    return pack([[t.w / 2 + 0.1, -t.h / 2 + 0.42, 0, 0.62, RED], ...t.pts], t.w + 1, t.h);
-  },
-  portrait({ photo }) {
-    const W = 90, H = 112, cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true }), out = [], st = 0.11;
-    cv.width = W; cv.height = H; cx.drawImage(photo, 243, 70, 562, 700, 0, 0, W, H);
-    const d = cx.getImageData(0, 0, W, H).data;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const i = (y * W + x) * 4, c = [d[i] / 255, d[i + 1] / 255, d[i + 2] / 255], l = (c[0] + c[1] + c[2]) / 3;
-      out.push([(x - W / 2) * st, (H / 2 - y) * st, l * 0.9, [st * 0.95, st * 0.95, 0.3 + l * 0.9], c.map(v => Math.min(1, Math.max(0, l + (v - l) * 1.35) * 1.08))]);
-    }
-    return pack(out, W * st, H * st);
-  },
+  globe, car, builds, mission,
   pages() {
     const cols = 139, st = 0.15, rnd = seeded(8251), out = [];
     for (let i = 0; i < N; i++) out.push([(i % cols - cols / 2) * st, 0, (Math.floor(i / cols) - 36.5) * st, [st * 0.8, 0.12, st * 0.8], WHITE]);
@@ -125,13 +75,18 @@ export const SHAPES = {
     return o;
   },
   trader() {
-    const K = 26, L = 20, out = [], up = rgb(GREEN), down = rgb(0xe5261f);
+    const K = 26, L = 20, out = [], up = rgb(GREEN), down = rgb(0xe5261f), vol = K * 27;
     for (let k = 0; k < K; k++) { for (let y = 0; y < L; y++) for (let a = 0; a < 9; a++) out.push([0, 0, 0, 0.13, GREEN]); for (let y = 0; y < 14; y++) out.push([0, 0, 0, 0.06, INK]); }
-    const o = pack(out, 14, 9, { bias: 0 }), per = L * 9 + 14; let base = 0, lift = 0, last = 0;
+    const per = L * 9 + 14, v0 = out.length;
+    for (let k = 0; k < K; k++) for (let a = 0; a < 27; a++) out.push([0, 0, 0, [0.13, 0.1, 0.13], GREEN]);
+    for (let x = 0; x < 58; x++) for (let z = 0; z < 26; z++) out.push([(x - 28.5) * 0.25, -4.1, (z - 12.5) * 0.25, [0.235, 0.12, 0.235], x % 8 === 0 || z % 5 === 0 ? BLUE : INK]);
+    for (let y = 0; y < 5; y++) for (let x = 0; x < 72; x++) out.push([(x - 35.5) * 0.2, -2.6 + y * 1.5, -3.1, [0.11, 0.05, 0.05], 0x9aa6c4]);
+    const o = pack(out, 15, 10, { bias: 0 }); let base = 0, lift = 0;
     const price = i => Math.sin(i * 0.45) * 1.3 + Math.sin(i * 1.7 + 1) * 0.7 + Math.sin(i * 0.17) * 0.9;
     o.tick = (t, q, dt, idle, still) => { base += dt * 1.1; lift += (o.bias - lift) * (still ? 1 : Math.min(1, dt * 1.6)); const s = Math.floor(base), f = base - s;
-      for (let k = 0; k < K; k++) { const tilt = i => price(s + i) + lift * Math.max(0, (i - K * 0.45)) * 0.32, a = tilt(k), b = tilt(k + 1), lo = Math.min(a, b), h = Math.max(0.2, Math.abs(a - b)), c = b >= a ? up : down, x = (k - f - K / 2) * 0.54, at = k * per;
-        for (let i = 0; i < per; i++) { const j = (at + i) * 3; if (i < L * 9) { o.P[j] = x + (i % 3 - 1) * 0.135; o.P[j + 2] = (Math.floor(i / 3) % 3 - 1) * 0.135; o.P[j + 1] = lo + (Math.floor(i / 9) + 0.5) / L * h; o.S[j + 1] = h / L; o.C[j] = c[0]; o.C[j + 1] = c[1]; o.C[j + 2] = c[2]; } else { o.P[j] = x; o.P[j + 2] = 0; o.P[j + 1] = lo - 0.5 + (i - L * 9) / 14 * (h + 1); o.S[j + 1] = (h + 1) / 14; } } } };
+      for (let k = 0; k < K; k++) { const tilt = i => 0.6 + price(s + i) + lift * Math.max(0, (i - K * 0.45)) * 0.28, a = tilt(k), b = tilt(k + 1), lo = Math.min(a, b), h = Math.max(0.2, Math.abs(a - b)), c = b >= a ? up : down, x = (k - f - K / 2) * 0.54, at = k * per, V = 0.35 + h * 0.75 + Math.abs(Math.sin((s + k) * 2.3)) * 0.4;
+        for (let i = 0; i < per; i++) { const j = (at + i) * 3; if (i < L * 9) { o.P[j] = x + (i % 3 - 1) * 0.135; o.P[j + 2] = (Math.floor(i / 3) % 3 - 1) * 0.135; o.P[j + 1] = lo + (Math.floor(i / 9) + 0.5) / L * h; o.S[j + 1] = h / L; o.C[j] = c[0]; o.C[j + 1] = c[1]; o.C[j + 2] = c[2]; } else { o.P[j] = x; o.P[j + 2] = 0; o.P[j + 1] = lo - 0.5 + (i - L * 9) / 14 * (h + 1); o.S[j + 1] = (h + 1) / 14; } }
+        for (let i = 0; i < 27; i++) { const j = (v0 + k * 27 + i) * 3; o.P[j] = x + (i % 3 - 1) * 0.135; o.P[j + 2] = 1.7 + (Math.floor(i / 3) % 3 - 1) * 0.135; o.P[j + 1] = -4 + (Math.floor(i / 9) + 0.5) / 3 * V; o.S[j + 1] = V / 3; o.C[j] = c[0]; o.C[j + 1] = c[1]; o.C[j + 2] = c[2]; } } };
     return o;
   },
   homes() {
@@ -167,12 +122,6 @@ export const SHAPES = {
     out.push(...line([0, 1.5, 0], [4.4, 1.5, 4.4], 0.08, 0.2, YELLOW), ...line([4.4, 1.5, 4.4], [4.5, -1.2, 4.5], 0.05, 0.2, YELLOW));
     for (let k = 0; k < 160; k++) out.push([4.5 + (k % 4 - 1.5) * 0.17, -1.3 - Math.floor(k / 16) * 0.17, 4.5 + (Math.floor(k / 4) % 4 - 1.5) * 0.17, 0.16, YELLOW]);
     const o = pack(out, 12.5, 9), y0 = o.P.slice(); o.tick = t => { const l = Math.sin(t * 1.1) * 0.35; for (let i = 0; i < N; i++) o.P[i * 3 + 1] = y0[i * 3 + 1] + l; }; return o;
-  },
-  stairs() {
-    const st = 0.24, tones = [BLUE, SKY, GREEN, YELLOW, ORANGE, PINK], out = [[-6, 0, 0, 0.95, RED]], top = [];
-    for (let k = 0; k < 6; k++) { const h = 5 + k * 6, x0 = (k - 2.5) * 2.4; top.push([x0, h * st - 4.4]); for (let x = 0; x < 10; x++) for (let z = 0; z < 14; z++) for (let y = 0; y < h; y++) { const edge = z === 0 || z === 13 || y === h - 1 || (k === 5 && x === 9) || (x === 0 && y >= h - 6); if (edge) out.push([x0 + (x - 4.5) * st, y * st - 4.4, (z - 6.5) * st, st * 0.95, tones[k]]); } }
-    // the red block climbs one stair for every goal you scroll past
-    return pack(out, 16.5, 12, { tick(t, q) { const s = Math.min(4.999, Math.max(0, q * 5)), k = Math.floor(s), f = Math.min(1, Math.max(0, (s - k - 0.25) / 0.5)), a = top[k], b = top[k + 1]; this.P[0] = a[0] + (b[0] - a[0]) * f; this.P[1] = a[1] + (b[1] - a[1]) * f + Math.sin(f * Math.PI) * 1.8 + 0.4; this.P[2] = 0; } });
   },
   million() {
     const out = []; for (let i = 0; i < N; i++) out.push([(i % 22 - 10.5) * 0.36, (Math.floor(i / 462) - 10.5) * 0.36, (Math.floor(i / 22) % 21 - 10) * 0.36, 0.34, YELLOW]);

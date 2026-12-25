@@ -1,12 +1,17 @@
 import { N } from "./shapes.js";
 import { start } from "./blocks.js";
+import { PLACES } from "./scenes.js";
+import { BUILDS } from "./builds.js";
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, root = document.documentElement;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
 /* ---------- Chapters ---------- */
 const chapters = $$(".ch").map(el => ({ el, shape: el.dataset.shape, side: el.dataset.side, move: el.dataset.move, yaw: +el.dataset.yaw, pitch: +el.dataset.pitch, swing: +el.dataset.swing }));
-Object.assign(chapters.find(c => c.shape === "name"), { sy: 0.16, syTall: 0.3 });
+Object.assign(chapters.find(c => c.shape === "globe"), { sy: -0.04, syTall: 0.3, ahTall: 0.56 });
+Object.assign(chapters.find(c => c.shape === "car"), { orbit: true, syTall: 0.56, ahTall: 0.24 });
+Object.assign(chapters.find(c => c.shape === "builds"), { syTall: 0.56, ahTall: 0.3 });
+Object.assign(chapters.find(c => c.shape === "mission"), { sy: -0.04, syTall: 0.4, ahTall: 0.5 });
 Object.assign(chapters.find(c => c.shape === "pages"), { sy: -0.3, syTall: 0.62, ahTall: 0.3 });
 Object.assign(chapters.find(c => c.shape === "million"), { syTall: 0.6, ahTall: 0.24 });
 Object.assign(chapters.find(c => c.shape === "hi"), { syTall: 0.62, ahTall: 0.2 });
@@ -23,8 +28,17 @@ $$(".copy").forEach(c => [...c.children].forEach((k, n) => k.style.setProperty("
 const seen = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("in", e.isIntersecting)), { rootMargin: "-12% 0px -12% 0px" });
 $$(".copy").forEach(c => seen.observe(c));
 
-let at = -1;
+let at = -1, goal = -1, world = null;
+const goals = $$("#future ol>li"), SKIES = ["#1a4a94", "#164084", "#12316e", "#0d2152", "#080f2c", "#05060f"];
+// how far along the six goals you are, 0 to 5, read from where the goals sit on screen
+function flight() {
+  const H = innerHeight, mid = goals.map(g => { const r = g.getBoundingClientRect(); return r.top + r.height / 2 - H * 0.52; });
+  let s = 0; for (let i = 0; i < mid.length - 1; i++) if (mid[i] <= 0) s = i + clamp(-mid[i] / (mid[i + 1] - mid[i]));
+  if (world) world.get("mission").s = s;
+  const g = Math.round(s); if (g !== goal) { goal = g; $("#future").style.setProperty("--bg", SKIES[g]); }
+}
 function scrolled() {
+  flight();
   const H = innerHeight; $("#done").style.transform = `scaleX(${clamp(scrollY / (root.scrollHeight - H))})`;
   let now = 0;
   chapters.forEach((c, i) => { const top = c.el.getBoundingClientRect().top; if (top < H * 0.5) now = i; if (c.edge && top > -200 && top < H * 1.4) c.edge.style.setProperty("--rise", `${calm ? 0 : Math.sin(clamp(top / H) * Math.PI) * Math.min(innerWidth, 1400) * 0.13}px`); });
@@ -33,17 +47,55 @@ function scrolled() {
 addEventListener("scroll", scrolled, { passive: true }); addEventListener("resize", scrolled); scrolled();
 
 /* ---------- The blocks ---------- */
-let world = null;
-const pic = new Image(); pic.src = "assets/portrait.jpg";
-const ready = Promise.all([pic.decode(), document.fonts.load("900 40px Rubik")])
-  .then(() => start({ canvas: $("#blocks"), chapters, photo: pic, calm })).then(w => { world = w; sums(); pick(0); })
+// a tap on the globe shakes it, a tap on a lot opens it, a tap anywhere else blows blocks up
+function tap(shape, x, y) {
+  if (shape === "globe") { shake(); return true; }
+  if (shape !== "builds") return false;
+  const l = world.nearest(world.get("builds").lots, x, y); if (l < 0) return false; openLot(Math.min(l, BUILDS.length), l); return true;
+}
+document.fonts.load("900 40px Rubik")
+  .then(() => start({ canvas: $("#blocks"), chapters, calm, tap })).then(w => { world = w; world.get("globe").onshake = place; sums(); pick(0); flight(); w.wake(); })
   .catch(err => { console.info("Showing the page without 3D:", err.message); root.classList.add("flat"); });
+
+/* ---------- Snow globe ---------- */
+function place(i) { $("#home").style.setProperty("--bg", PLACES[i].bg); $("#place").textContent = PLACES[i].say; }
+let spot = 0;
+const shake = () => { if (world) { world.get("globe").shake(); world.wake(); } else place(spot = (spot + 1) % PLACES.length); };
+$("#shake").addEventListener("click", shake); place(0);
+// phones that share their motion sensor can be shaken for real
+let jolts = 0, calmDown = 0;
+if (matchMedia("(hover:none)").matches && !(window.DeviceMotionEvent?.requestPermission)) addEventListener("devicemotion", e => {
+  const a = e.acceleration; if (!a || at !== 0) return; clearTimeout(calmDown); calmDown = setTimeout(() => { jolts = 0; }, 500);
+  if (Math.hypot(a.x, a.y, a.z) > 14 && ++jolts > 3) { jolts = 0; shake(); }
+});
+
+/* ---------- The car ---------- */
+const PAINTS = [["Green", 0x6cc71e], ["Red", 0xe3211c], ["Blue", 0x1c62e8], ["Yellow", 0xffc800], ["White", 0xf4f6fa]];
+const garage = f => { if (world) { f(world.get("car")); world.wake(); } };
+PAINTS.forEach(([name, hex], i) => {
+  const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", name + " paint"); b.setAttribute("aria-pressed", !i); b.style.setProperty("--paint", "#" + hex.toString(16));
+  b.addEventListener("click", () => { [...$("#paints").children].forEach(o => o.setAttribute("aria-pressed", o === b)); garage(c => { c.paint = [(hex >> 16) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255]; }); }); $("#paints").append(b);
+});
+for (const [id, key, on, off] of [["#engine", "engine", "Stop the engine", "Start the engine"], ["#apart", "apart", "Put it back together", "Take it apart"]])
+  $(id).addEventListener("click", e => garage(c => { c[key] = !c[key]; e.target.textContent = c[key] ? on : off; }));
+
+/* ---------- Building site ---------- */
+function openLot(i, lot = i) {
+  const b = BUILDS[i] ?? { name: "This lot is open", about: "Whatever I build next goes here. If you have a problem worth solving, it could be yours." };
+  [...$("#lots").children].forEach((o, j) => o.setAttribute("aria-pressed", i === j));
+  const card = $("#lot"), el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; e.textContent = s; return e; }, dl = el("dl", "", "");
+  for (const [k, v] of [["Status", b.status], ["Next step", b.next], ["Made with", b.tags]]) if (v) dl.append(el("dt", "", k), el("dd", "", v));
+  card.replaceChildren(el("h3", "", b.name), el("p", "big", b.about), dl);
+  if (b.link || !BUILDS[i]) { const a = el("a", "more", b.link ? "Take a look" : "Tell me about it"); a.href = b.link || "#contact"; card.append(a); }
+  if (world) { world.get("builds").pick = lot; world.wake(); }
+}
+[...BUILDS, { name: "Next project" }].forEach((b, i) => { const k = document.createElement("button"); k.type = "button"; k.textContent = b.name; k.addEventListener("click", () => openLot(i)); $("#lots").append(k); });
+openLot(0);
 
 /* ---------- Greeting ---------- */
 $$("#about .chips button").forEach((b, _, all) => b.addEventListener("click", () => {
   all.forEach(o => o.setAttribute("aria-pressed", o === b));
   const h = $("#hello"); h.textContent = b.dataset.say; h.lang = b.dataset.lang;
-  world?.blast(innerWidth * 0.28, innerHeight * 0.4);
 }));
 
 /* ---------- Sorting the pages ---------- */
