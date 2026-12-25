@@ -1,28 +1,65 @@
 from mech import *
-# stage, name, pieces, where it goes when the car comes apart (forward, up, outward)
-STAGES=["Aero","Body panels","Glass and lights","Wheels and brakes","Cabin","Suspension","Engine and gearbox","Cooling, fuel and chassis"]
-G=[
- (0,"Rear wing",["wingmain"],(-.95,.95,0)),(0,"DRS flap",["wingflap"],(-1.25,1.15,0)),(0,"Wing end plate",["endplate"],(-1.0,1.0,.45)),(0,"Swan-neck wing mount",["neck","drs"],(-.80,.62,0)),
- (0,"Front splitter",["splitter"],(1.05,-.22,0)),(0,"Front wheel-arch blade",["blade"],(.85,.05,.55)),(0,"Side blade",["sideblade"],(.15,-.02,1.0)),(0,"Side skirt",["skirt","skirtblade","skirtfin"],(0,-.18,.72)),(0,"Diffuser",["diffuser","strakes"],(-1.0,-.22,0)),(0,"Roof fin",["rooffin"],(-.1,1.42,0)),
- (1,"Hood with twin air outlets",["hood","ramp","vanes","nostrilwell","crest"],(.55,.85,0)),(1,"Front fender",["fender","fin1","fin2","louvrewell","archF"],(.38,.30,.78)),(1,"Front bumper",["nose","mouth","grille","grilleframe","drl","drlbox","tow"],(.92,.0,0)),
- (1,"Door",["door","handle","handlecup","doorcard"],(.05,.05,1.02)),(1,"Door mirror",["mirror","mirrorfoot","mirrorglass"],(.25,.35,1.15)),(1,"Carbon roof",["roof"],(-.05,1.18,0)),(1,"Rear quarter panel",["quarter","duct","ductrim","archR","underseal","headliner"],(-.42,.36,.80)),
- (1,"Engine cover",["lid","lidmesh","lidslats"],(-.70,.80,0)),(1,"Ducktail",["ducktail"],(-1.05,.62,0)),(1,"Rear bumper",["tail","diffback","outletback","recess","plate","badge","platetext"],(-.98,.02,0)),
- (2,"Windshield",["screen","frit","cowl","wipers"],(.45,1.02,0)),(2,"Full-width light bar",["taillight","tailbox","script"],(-1.12,.30,0)),(2,"Rear window",["backlight","frit2"],(-.42,1.02,0)),(2,"Side windows",["window","trim","pillar"],(.0,.62,.80)),(2,"Matrix LED headlight",["lens","lampbowl","lampwall","lampring","projector","bulb","ledbars","ledhousing"],(.98,.48,.30)),
- (3,"Front wheel, center-lock",["rimF","lockF"],(.36,-.02,1.62)),(3,"Front tire, 275 wide",["tyreF"],(.36,-.02,1.28)),(3,"Rear wheel, center-lock",["rimR","lockR"],(-.36,-.02,1.62)),(3,"Rear tire, 335 wide",["tyreR"],(-.36,-.02,1.28)),
- (3,"Front brake disc",["discF","holesF","hatF"],(.36,0,.86)),(3,"Rear brake disc",["discR","holesR","hatR"],(-.36,0,.86)),(3,"Six-piston caliper",["caliperF"],(.30,.40,.80)),(3,"Four-piston caliper",["caliperR"],(-.32,.40,.80)),
- (4,"Carbon bucket seat",["seatL"],(.05,.62,.0)),(4,"Carbon bucket seat",["seatR"],(.05,.62,.0)),(4,"Dashboard",["dash","dials"],(.34,.62,0)),(4,"Steering wheel",["steering"],(.18,.86,.0)),(4,"Center console",["console"],(.12,.36,0)),(4,"Roll cage",["cage"],(-.18,.84,0)),(4,"Rear bulkhead",["shelf"],(-.12,.30,0)),(4,"Rear-view mirror",["rvm"],(.25,.98,0)),
- (5,"Front coil spring",["springF"],(.22,.52,.32)),(5,"Front damper",["damperF"],(.22,.24,.32)),(5,"Rear coil spring",["springR"],(-.22,.52,.32)),(5,"Rear damper",["damperR"],(-.22,.24,.32)),(5,"Front double wishbones",["armsF"],(.22,-.20,.36)),(5,"Rear control arms",["armsR"],(-.22,-.20,.36)),(5,"Front hub carrier",["uprightF"],(.30,-.05,.58)),(5,"Rear hub carrier",["uprightR"],(-.30,-.05,.58)),(5,"Front anti-roll bar",["antirollF"],(.30,-.36,0)),(5,"Rear anti-roll bar",["antirollR"],(-.25,-.42,0)),
- (6,"Intake plenum",["plenum"],(-.32,.98,0)),(6,"Six individual throttles",["intake6"],(-.28,.70,.12)),(6,"Cylinder bank",["barrels"],(-.25,.18,.34)),(6,"Valve covers",["covers"],(-.25,.18,.62)),(6,"4.0-liter flat-six block",["case"],(-.25,.18,0)),(6,"Belt drive",["pulleys"],(-.62,.18,0)),(6,"Exhaust headers",["headers"],(-.30,-.34,.18)),(6,"Muffler",["muffler"],(-.80,-.18,0)),(6,"Center tailpipes",["tips"],(-1.35,-.05,0)),(6,"Seven-speed PDK gearbox",["gearbox"],(.12,-.12,0)),(6,"Drive shaft",["shaft"],(-.08,-.18,.22)),
- (7,"Center radiator",["radiator"],(.52,.06,0)),(7,"Fuel tank",["tank"],(.20,.34,0)),(7,"Battery",["battery"],(.36,.50,0)),(7,"Brake servo and steering rack",["frunk"],(.30,.16,0)),(7,"Chassis rails",["rails"],(0,-.30,0)),(7,"Floor",["floor"],(0,-.48,0)),(7,"Wheel-arch liner",["linerF"],(.18,.05,.10)),(7,"Wheel-arch liner",["linerR"],(-.18,.05,.10)),
-]
-ALL={**P,**H}; used=[k for g in G for k in g[2]]; miss=[k for k in list(ALL)+list(W) if k not in used and k!='tailcells']; dup=[k for k in used if used.count(k)>1]
-assert not dup,dup
-print("unplaced:",miss)
+# every part: name, pieces, where it goes when the car comes apart (forward, up, outward), and "spin" or "steer" for what moves on the road
+STAGES=["Aero","Bumpers, hood and lid","Doors, fenders and roof","Glass and lights","Wheels and tires","Brakes","Cabin","Suspension","Intake and exhaust","Engine","Gearbox and driveline","Cooling, fuel and chassis"]
+G=[]
+def stage(s,rows):
+    for r in rows: G.append((s,r[0],r[1].split(),r[2],r[3] if len(r)>3 else ""))
+stage(0,[
+ ("Rear wing","wingmain",(-.95,.80,0)),("DRS flap","wingflap",(-1.35,1.02,0)),("Wing end plate","endplate",(-1.05,.88,.50)),("Swan-neck wing mount","neck neckstay neckbolts drs",(-.78,.50,.10)),
+ ("Front splitter","splitter",(1.02,-.16,0)),("Front wheel-arch blade","blade",(.80,.05,.55)),("Side blade","sideblade",(.15,-.02,1.0)),("Side skirt","skirt skirtblade skirtfin",(0,-.18,.70)),("Underbody diffuser","diffuser",(-.92,-.20,0)),
+ ("Inner diffuser fins","dfin0 dfin1",(-1.16,-.12,.03)),("Outer diffuser fins","dfin2 dfin3",(-1.16,-.12,.15)),("Roof fin","rooffin",(-.1,1.36,.10))])
+stage(1,[
+ ("Hood","hood",(.62,.86,0)),("Hood air ramp","ramp",(.72,.62,.10)),("Hood outlet","nostrilwell vanes",(.60,.42,.10)),("Crest","crest",(1.02,1.02,0)),
+ ("Front bumper","nose",(.92,.0,0)),("Air intake surround","mouth",(1.22,-.03,0)),("Radiator grille","grille grilleframe",(1.52,-.05,0)),("Front plate","frontplate platebracket",(1.55,.22,0)),
+ ("Engine cover","lid",(-.62,.92,0)),("Engine cover mesh","lidmesh lidslats",(-.62,.70,0)),("Ducktail","ducktail",(-1.02,.66,0)),
+ ("Rear bumper","tail",(-.95,.08,0)),("Lower rear bumper","lower recess towrear",(-1.22,-.02,0)),("Wheel-arch flare","flare",(-.62,-.02,.55)),("Bumper cavity","diffback",(-.70,-.10,0)),("Rear plate","plate platebluepatch platetext",(-1.62,.02,0)),])
+stage(2,[
+ ("Front fender","fender archF",(.38,.30,.78)),("Fender vents","louvrewell fin1 fin2",(.30,.52,.62)),("Fuel flap","fuelflap",(.18,.62,-1.10)),
+ ("Door","door handlecup",(.05,.05,1.02)),("Door handle","handle",(.05,.08,1.32)),("GT3 RS door stripe, left","gt3L",(0,-.10,1.42)),("GT3 RS door stripe, right","gt3R",(0,-.10,-1.42)),
+ ("Mirror housing","mirror mirrorfoot",(.25,.40,1.15)),("Mirror glass","mirrorglass",(.02,.40,1.22)),
+ ("Roof panel","roof headliner",(-.05,1.12,0)),("Front wheel-arch liner","linerF",(.30,.02,.52)),("Rear wheel-arch liner","linerR",(-.30,.02,.52)),("Rear quarter panel","quarter archR underseal",(-.42,.36,.80)),("Air intake duct","duct",(-.34,.40,1.10)),])
+stage(3,[
+ ("Windshield","screen frit",(.50,1.06,0)),("Cowl panel","cowl",(.56,.66,0)),("Left wiper","wiperL",(.78,.90,.10)),("Right wiper","wiperR",(.78,.90,-.10)),("Rear window","backlight frit2",(-.44,1.06,0)),
+ ("Door window","window trim",(.05,.60,.82)),("Quarter window","window2",(-.18,.62,.82)),("B-pillar trim","pillar",(-.06,.58,1.00)),
+ ("Headlight lens","lens",(1.10,.52,.34)),("Headlight housing","lampbowl lampwall lampring",(.72,.34,.22)),("Headlight projectors","projector bulb ledhousing ledbars",(.92,.44,.28)),("Daytime running light","drl drlbox",(1.20,.02,.20)),
+ ("Light strip","taillight tailcells",(-1.32,.34,0)),("Tail light housing","tailbox",(-1.10,.30,0)),("Porsche lettering","script",(-1.50,.36,0)),("GT3 RS badge","badge",(-1.50,.26,0)),("Rear reflector","reflector",(-1.35,.02,.22))])
+for t,w,x in (("F","Front",1),("R","Rear",-1)):
+    stage(4,[(f"{w} wheel, forged","rim"+t+' '+"valve"+t,(x*.36,-.02,1.50),"spin"),(f"{w} tire, {'275' if x>0 else '335'} wide","tyre"+t,(x*.36,-.02,1.14),"spin"),(f"{w} center lock","lock"+t+' '+"cap"+t,(x*.36,-.02,1.78),"spin"),])
+    stage(5,[(f"{w} brake disc",f"disc{t} holes{t}",(x*.34,0,.84),"spin"),(f"{w} disc hat","hat"+t,(x*.34,0,1.02),"spin"),(f"{w} caliper, {'six' if x>0 else 'four'}-piston","caliper"+t+' '+"pistons"+t+' '+"hose"+t,(x*.62,.10,.84),"steer"),(f"{w} brake pads","padout"+t+" "+"padin"+t,(x*.48,.05,1.00),"steer"),])
+for t,w,x in (("L","Left",.10),("R","Right",-.10)):
+    stage(6,[(f"{w} carbon seat shell","shell"+t+' '+"rails"+t,(.0,.62,x)),(f"{w} seat cushion","base"+t+' '+"back"+t+' '+"bolsters"+t,(.26,.66,x)),(f"{w} head pad","head"+t,(.16,.86,x)),(f"{w} six-point harness","harness"+t,(.44,.78,x))])
+stage(6,[
+ ("Dashboard","dash",(.40,.62,0)),("Dash trim","dashtrim airvent",(.16,.60,0)),("Instrument hood","binnacle",(.36,.88,0)),("Instrument dials","dials",(.10,.86,0)),("Center screen","screenmid",(.06,.74,0)),("Glove box","glovebox",(.10,.46,-.10)),
+ ("Steering wheel","wheelrim spokes",(-.12,.98,0)),("Airbag","airbag",(-.24,.98,0)),("Shift paddles","paddles",(.04,.98,0)),("Steering column","column",(.18,.92,0)),
+ ("Center console","console",(.12,.36,0)),("PDK shifter and controls","switches shifter",(.18,.56,0)),("Armrest","armrest",(.0,.54,0)),("Gas pedal and footrest","gaspedal footrest",(.42,.32,0)),("Brake pedal","brakepedal",(.42,.32,.06)),("Floor mats","mats",(.14,.20,0)),("Fire extinguisher","extinguisher",(.24,.26,-.0)),
+ ("Roll cage hoop","cagehoop",(-.22,.90,0)),("Roll cage stay","cagestay",(-.42,.94,.10)),("Roll cage cross and harness bar","cagecross cagebar",(-.34,.80,0)),("Rear shelf","shelf",(-.30,.52,0)),("Rear bulkhead","bulkhead",(-.24,.36,0)),("Rear-view mirror","rvm",(.25,.98,0)),("Door card","doorcard",(.05,.10,.66))])
+for t,w,x in (("F","Front",1),("R","Rear",-1)):
+    stage(7,[(f"{w} coil spring","spring"+t,(x*.22,.56,.34)),(f"{w} damper","damper"+t+' '+"perch"+t+' '+"reservoir"+t,(x*.22,.24,.34)),(f"{w} damper rod","rod"+t+' '+"topmount"+t,(x*.22,.78,.34)),
+     (f"{w} lower control arms","lowA"+t+' '+"lowB"+t,(x*.24+.10,-.22,.34)),(f"{w} upper control arms","upA"+t+' '+"upB"+t,(x*.24+.12,.02,.40)),
+     (f"{w} {'steering tie rod' if x>0 else 'toe link'}","tie"+t+' '+"link"+t,(x*.10,-.08,.46)),(f"{w} hub carrier","upright"+t+' '+"hub"+t,(x*.30,-.05,.62),"steer"),(f"{w} anti-roll bar","antiroll"+t,(x*.32,-.36,0)),])
+CY=("Front","Middle","Rear")
+stage(8,[("Air box","airbox",(-.62,.62,0)),("Air filter and lid","airlid airfilter",(-.62,.98,0)),("Intake pipes","intakepipe crossover",(-.44,.90,0)),("Intake plenum","plenum",(-.24,.78,.12))]
+ +[(f"{CY[k]} throttle and trumpet",f"throttle{k} horn{k}",(-.24-.07*k,.54,.30)) for k in range(3)]+[(f"{CY[k]} intake runner and injector",f"port{k} inj{k}",(-.24-.07*k,.44,.38)) for k in range(3)]
+ +[(f"{CY[k]} exhaust header",f"pipe{k}",(-.16-.12*k,-.30,.24+.10*k)) for k in range(3)]+[("Exhaust collector","collector",(-.60,-.26,.34)),("Catalytic converter","cat",(-.66,-.20,.52)),("Muffler","muffler straps",(-.88,-.06,0)),("Muffler inlet pipe","mufflerpipe",(-.78,.08,.30)),("Left tailpipe","tipL",(-1.36,-.02,.05)),("Right tailpipe","tipR",(-1.36,-.02,-.05)),("Exhaust surround","exhaustframe",(-1.18,-.02,0))])
+stage(9,[("Crankcase half","casehalf",(-.25,.16,.20)),("Crankshaft","crank",(-.25,.16,0)),("Oil sump","sump",(-.25,-.22,0)),("Oil filter","oilfilter",(-.34,-.30,-.12))]
+ +[(f"{CY[k]} connecting rod",f"rod{k}",(-.17-.08*k,.16,.44)) for k in range(3)]+[(f"{CY[k]} piston",f"piston{k}",(-.17-.08*k,.16,.64)) for k in range(3)]+[(f"{CY[k]} cylinder",f"barrel{k}",(-.17-.08*k,.16,.88)) for k in range(3)]
+ +[("Cylinder head","head",(-.25,.16,1.14)),("Valves and springs","valves",(-.25,.16,1.30)),("Intake camshaft","camin",(-.25,.24,1.46)),("Exhaust camshaft","camout",(-.25,.08,1.46)),("Valve cover","covers",(-.25,.16,1.62))]
+ +[("Crank pulley","crankpulley tensioner",(-.62,.10,0)),("Ignition coils","coil0 coil1 coil2",(-.25,.16,1.82)),("Drive belt","belt",(-.78,.16,0)),("Alternator","alternator",(-.60,.34,.10)),("A/C compressor","compressor",(-.60,.34,-.10))])
+stage(10,[("PDK gearbox case","gearcase",(.02,-.24,0)),("Gearbox end cover","gearnose",(.42,-.12,0)),("Clutch housing","bellhousing",(-.16,-.24,0)),("Dual clutch","clutch",(-.10,.26,0)),("Flywheel","flywheel",(-.22,.26,0))]
+ +[(f"{n} gear",f"gear{k+1}",(.34-.085*k,.52,0)) for k,n in enumerate(("First","Second","Third","Fourth","Fifth","Sixth","Seventh"))]+[("Main shaft","mainshaft",(.10,.34,0)),("Layshaft gears","layshaft",(.10,.20,0)),("Shift control unit","shiftactuator",(.02,.66,0)),("Gearbox oil pan","gearpan",(.02,-.44,0)),("Limited-slip differential","diff diffcover",(-.10,-.02,0)),("Drive shaft","axle bootin bootout",(-.10,-.10,.30)),])
+stage(11,[("Center radiator","radiator",(.52,.06,0)),("Radiator fan","fan fanring",(.30,.10,.02)),("Left coolant hose","coolL",(.32,.22,.10)),("Right coolant hose","coolR",(.32,.16,-.10)),
+ ("Fuel tank","tank tankstrap",(.14,.26,0)),("Fuel pump","fuelpump",(.14,.52,0)),("Fuel filler pipe","filler",(.12,.40,-.18)),("Battery","battery cable",(.36,.44,0)),("Washer tank","washer",(.40,.40,-.10)),
+ ("Brake booster","booster",(.10,.42,.10)),("Brake master cylinder","master",(.26,.48,.12)),("ABS unit","absunit",(.24,.26,-.24)),("Steering rack","rack racmotor",(.22,-.02,0)),
+ ("Front chassis rail","railF",(.10,-.20,.06)),("Rear chassis rail","railR",(-.14,-.20,.06)),("Front crash beam","beamF",(.36,-.18,0)),("Rear crash beam","beamR",(-.42,-.18,0)),("Front strut tower","towerF",(.10,.16,.16)),("Rear strut tower","towerR",(-.10,.16,.16)),("Strut brace","strutbrace",(.10,.34,0)),
+ ("Floor and tunnel","floor tunnel",(0,-.46,0)),("Side sill","sill",(0,-.30,.20)),("Firewall","firewall",(.04,.02,0))])
+ALL={**P,**H}; used=[k for g in G for k in g[2]]; both=[k for k in ALL if k in W]; dup=sorted({k for k in used if used.count(k)>1}); lost=[k for k in used if k not in ALL and k not in W]
+assert not dup and not both and not lost,(dup,both,lost)
+print("unplaced:",[k for k in list(ALL)+list(W) if k not in used])
 def pieces():
-    # yields (stage, name, offset, side, mesh) with web axes: z to the car's right
+    # yields (stage, name, offset, side, mesh, flag)
     out=[]
-    for s,n,ks,o in G:
+    for s,n,ks,o,fl in G:
         L=[k for k in ks if k in ALL]; C=[k for k in ks if k in W]
-        if C or (L and o[2]==0): out.append((s,n,o,0,join([W[k] for k in C]+[ALL[k] for k in L]+[flip(ALL[k]) for k in L])))
-        else: m=join([ALL[k] for k in L]); out.append((s,n,o,1,m)); out.append((s,n,o,-1,flip(m)))
+        if C or (L and o[2]==0): out.append((s,n,o,1,join([W[k] for k in C]+[ALL[k] for k in L]+[flip(ALL[k]) for k in L]),fl))
+        else: m=join([ALL[k] for k in L]); out.append((s,n,o,1,m,fl)); out.append((s,n,o,-1,flip(m),fl))
     return out

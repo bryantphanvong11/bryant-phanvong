@@ -27,7 +27,7 @@ def sweep(P,sec,mat="metal",up=(0,1,0),scale=None,caps=True,ang=38,fixed=False):
     P=np.asarray(P,float); t,s,n=frames(P,up); 
     if fixed: u=np.asarray(up,float); s=np.cross(t,u); s/=np.linalg.norm(s,axis=1,keepdims=True); n=np.cross(s,t)
     sec=np.asarray(sec,float); k=np.ones((len(P),2)) if scale is None else np.asarray(scale,float).reshape(len(P),-1)*np.ones(2); V=P[:,None]+s[:,None]*(sec[None,:,:1]*k[:,None,:1])+n[:,None]*(sec[None,:,1:]*k[:,None,1:]); m=len(sec); V=V.reshape(-1,3); F=[quads(len(P),m,False,True)]
-    if caps: tri=ear(sec); F+= [tri[:,::-1],tri+(len(P)-1)*m]
+    if caps: tri=ear(sec); F+= [tri,tri[:,::-1]+(len(P)-1)*m]
     F=np.vstack(F); return auto(V,outward(V,F),mat,ang)
 def circle(r,n=12): a=np.arange(n)/n*TAU; return np.stack([np.cos(a)*r,np.sin(a)*r],-1)
 def rrect(w,h,r,n=4):
@@ -60,12 +60,12 @@ def plate(poly,z0,z1,plane="xy",mat="gloss",bev=.002,ang=38,at=(0,0,0)):
     # push an outline through a thickness, with soft edges
     P=np.asarray(poly,float); b=min(bev,abs(z1-z0)*.45); R=[(z0,b),(z0+b*.3,b*.3),(z0+b,0),(z1-b,0),(z1-b*.3,b*.3),(z1,b)]; n=len(P); V=[]
     for z,i in R: q=inset(P,i) if i else P; V.append(np.column_stack([q,np.full(n,z)]))
-    V=np.vstack(V); T=ear(P); F=np.vstack([quads(6,n,False,True),T[:,::-1],T+5*n]); V=V[:,{"xy":[0,1,2],"xz":[0,2,1],"zy":[2,1,0]}[plane]]; return auto(V+np.asarray(at),outward(V,F),mat,ang)
+    V=np.vstack(V); T=ear(P); F=np.vstack([quads(6,n,False,True),T,T[:,::-1]+5*n]); V=V[:,{"xy":[0,1,2],"xz":[0,2,1],"zy":[2,1,0]}[plane]]; return auto(V+np.asarray(at),outward(V,F),mat,ang)
 def loft(secs,mat="gloss",caps=True,ang=38):
     S=np.asarray(secs,float); n,m=S.shape[:2]; V=S.reshape(-1,3); F=[quads(n,m,False,True)]
     if caps:
         for k,rev in((0,1),(n-1,0)):
-            c=S[k]; u=c[1]-c[0]; e=np.linalg.svd(c-c.mean(0))[2]; q=(c-c.mean(0))@e[:2].T; t=ear(q); F.append((t[:,::-1] if rev else t)+k*m)
+            c=S[k]; u=c[1]-c[0]; e=np.linalg.svd(c-c.mean(0))[2]; q=(c-c.mean(0))@e[:2].T; t=ear(q); F.append((t if rev else t[:,::-1])+k*m)
     F=np.vstack(F); return auto(V,outward(V,F),mat,ang)
 def box(x,y,z,w,h,d,mat="black",bev=.004): return plate(rrect(w,h,min(w,h)*.12+1e-4,2)+[x,y],z-d/2,z+d/2,mat=mat,bev=bev)
 def sheet(f,us,vs,mat="gloss",ang=60,two=.0025):

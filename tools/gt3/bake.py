@@ -3,7 +3,7 @@ import numpy as np, json, base64, time
 from embreex import rtcore_scene as R; from embreex.mesh_construction import TriangleMesh
 J=json.load(open("e.json")); V=np.fromfile("e_v.bin","<f4").reshape(-1,3); N=np.fromfile("e_n.bin","<f4").reshape(-1,3); M=np.fromfile("e_m.bin","u1"); F=np.fromfile("e_f.bin","<u4").reshape(-1,3); MT=J["mats"]
 for p_ in J['parts']: F[p_['f0']:p_['f0']+p_['nf']+p_['ng']]+=np.uint32(p_['v0'])   # triangle numbers are per part in the file
-glass=np.isin(M,[MT.index(k) for k in("glass","clear","lens")]); rng=np.random.default_rng(4)
+glass=np.isin(M,[MT.index(k) for k in("glass","clear","lens","tint")]); rng=np.random.default_rng(4)
 def scene(f): s=R.EmbreeScene(); TriangleMesh(s,V[f].astype("f4")); return s
 def ao(s,p,n,rays,far,power=1.0,seed=0):
     rng=np.random.default_rng(seed)
@@ -26,7 +26,10 @@ def job(a):
         s=R.EmbreeScene(); TriangleMesh(s,V[F].astype("f4")); r=np.random.default_rng(i); out=[]
         for _ in range(6):
             n=60000; d=r.normal(size=(n,3)); d[:,1]=np.abs(d[:,1])*.8-.12; d/=np.linalg.norm(d,axis=1,keepdims=True); c=np.stack([r.uniform(-2.35,2.35,n),r.uniform(.05,1.42,n),r.uniform(-1.05,1.05,n)],-1); o=c+d*8; h=s.run(o.astype("f4"),(-d).astype("f4"),query="INTERSECT"); g=o.copy(); ds=np.asarray(s.run(o.astype("f4"),(-d).astype("f4"),query="DISTANCE"),float); k_=np.asarray(h)>=0; out.append((o[k_]-d[k_]*ds[k_][:,None],np.asarray(h)[k_]))
-        return np.vstack([q[0] for q in out]),np.concatenate([q[1] for q in out])
+        q=R.EmbreeScene(); TriangleMesh(q,V[f].astype('f4')); own=np.zeros(len(F),int)
+        for j,p in enumerate(J['parts']): own[p['f0']:p['f0']+p['nf']+p['ng']]=j
+        own=own[~glass[F[:,0]]]; h=np.asarray(q.run(o.astype('f4'),(-d).astype('f4'),query='INTERSECT')); seen=np.bincount(own[h[h>=0]],minlength=len(J['parts']))
+        return np.vstack([q[0] for q in out]),np.concatenate([q[1] for q in out]),seen
     o=[]
     for j in i:
         p=J["parts"][j]; q=slice(p["v0"],p["v0"]+p["nv"]); g=F[p["f0"]:p["f0"]+p["nf"]]; o.append((j,ao(scene(g),V[q],N[q],20,.8,.6,j) if len(g) else np.ones(p["nv"])))
@@ -42,4 +45,4 @@ print("ao",round(time.time()-t,1),A.mean(),B.mean())
 from scipy.sparse import coo_matrix
 E=np.vstack([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]); M_=coo_matrix((np.ones(2*len(E)),(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),shape=(len(V),len(V))).tocsr(); d=np.maximum(1,np.asarray(M_.sum(1)).ravel())
 for _ in range(6): A=.4*A+.6*(M_@A)/d; B=.4*B+.6*(M_@B)/d
-np.stack([A,B],-1).astype("<f4").tofile("e_a.bin"); np.savez("bake.npz",SH=SH,P=P,up=up,gx=gx,X=np.vstack([q[0] for q in SEE]),c=np.concatenate([q[1] for q in SEE]))
+np.stack([A,B],-1).astype("<f4").tofile("e_a.bin"); np.savez("bake.npz",SH=SH,P=P,up=up,gx=gx,X=np.vstack([q[0] for q in SEE]),c=np.concatenate([q[1] for q in SEE]),seen=sum(q[2] for q in SEE))

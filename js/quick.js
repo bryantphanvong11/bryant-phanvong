@@ -7,7 +7,7 @@ export function quick({ chapters, projects, colours, calm, world, face }) {
   const at = id => chapters.findIndex(c => c.el.id === id), by = Object.fromEntries(projects.map(p => [p.id, p]));
   const say = {
     home: ["Bryant Phanvong", "I study computer science at the University of Washington. Here’s everything I’ve built, in 60 seconds."],
-    about: ["Off the clock, it’s cars", "This GT3 RS runs in your browser, all 103 parts of it. You can drive it, too."],
+    about: ["Off the clock, it’s cars", "This GT3 RS runs in your browser, all 300 parts of it. You can drive it, too."],
     experience: ["Where I’ve worked", "An internship at SwatchJunkie Creative, Apple, and teaching kids to code. University of Washington, class of 2030."],
     future: ["Where I’m headed", "I’m looking for an internship, and I want small businesses to have AI that runs on a computer they own."],
     contact: ["Let’s talk", "Every project, my résumé and how to reach me are on the next screen."],

@@ -66,10 +66,10 @@ function motor() {
 
 /* ---------- The game ---------- */
 let game = null;
-export async function open(stops, { paint, calm, onclose, challenge }) {
-  const box = $("#drive"); if (!box.open) box.showModal(); if (game) { game.start(paint, challenge); return game; }
+export async function open(stops, { paint, trim, calm, onclose, challenge }) {
+  const box = $("#drive"); if (!box.open) box.showModal(); if (game) { game.start(paint, challenge, trim); return game; }
   const say = t => { $("#drive-wait").textContent = t; $("#drive-wait").hidden = !t; }; say("Bringing the car to the track…");
-  try { game = await make(box, stops, calm, onclose, say); game.start(paint, challenge); } catch (e) { console.info("No track:", e.message); say("The track needs 3D graphics, and this browser couldn’t start them."); }
+  try { game = await make(box, stops, calm, onclose, say); game.start(paint, challenge, trim); } catch (e) { console.info("No track:", e.message); say("The track needs 3D graphics, and this browser couldn’t start them."); }
   return game;
 }
 
@@ -120,11 +120,15 @@ async function make(box, stops, calm, onclose, say) {
   const MARKS = 700, skid = new Float32Array(MARKS * 2 * 24), skids = vao(mark.p, skid, [["p", 4, 0]], 4); let nextMark = 0, lastWheel = null;
   const pads = new Float32Array(stands.flatMap(t => [t.x, t.z, 9.6]));
 
-  const parts = m.parts.map(p => { const front = p.name.startsWith("Front"), wheel = /wheel,|tire|disc/.test(p.name); return { p, wheel, front, hub: wheel ? (front ? [1.27, 0.35, 0] : [-1.187, 0.367, 0]) : [0, 0, 0], side: Math.sign(p.off[2]) * 0.8, held: /caliper|hub carrier/.test(p.name) && front }; });
+  const parts = m.parts.map(p => { const front = p.name.startsWith("Front"), wheel = !!p.spin; return { p, wheel, front, hub: wheel ? (front ? [1.27, 0.35, 0] : [-1.187, 0.367, 0]) : [0, 0, 0], side: Math.sign(p.off[2]) * 0.8, held: !!p.steer && front }; });
+
+  // parts that move together and sit next to each other in the file are drawn in one go. hidden ones are skipped
+  const batch = skip => { const out = []; parts.forEach((q, i) => { if (q.p.hid || skip?.test(q.p.name) || !q.p.nf) return; const b = out.at(-1), a = b && parts[b.i]; if (b && b.f + b.n === q.p.f0 && a.wheel === q.wheel && a.held === q.held && a.p.name !== "DRS flap" && q.p.name !== "DRS flap" && (!(q.wheel || q.held) || (a.front === q.front && a.side === q.side))) b.n += q.p.nf; else out.push({ i, f: q.p.f0, n: q.p.nf }); }); return out; };
+  const whole = batch(), hood = batch(/^(Windshield|Rear-view|Roof panel|Steering|Dash|Instrument|Airbag|Shift paddles|Left wiper|Right wiper|Center screen)/), husk = m.runs(p => p.stage < 5 && !p.hid, true);   // the ghost only needs the outside
 
   /* controls */
   const keys = new Set(), touch = { go: 0, turn: 0, hand: false }, KEY = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", Space: "hand" };
-  let running = false, raf = 0, prev = 0, time = 0, auto = null, viewKind = 0, sound = null, loud = false, near = null, moved = false, paint = [0.23, 0.235, 0.25], show = [...paint], scale = Math.min(devicePixelRatio || 1, 1.6), slow = 0, lap = null, best = +(localStorage.getItem("gt3-lap") || 0), lastI = car.i, passed = 0, cam = { x: 0, y: 3, z: 0, h: car.h, fov: 0.95 }, shown = "", gear = 1, W = 1, H = 1, spare = 0, finished = false, orbit = 0;
+  let running = false, raf = 0, prev = 0, time = 0, auto = null, viewKind = 0, sound = null, loud = false, near = null, moved = false, paint = [0.83, 0.85, 0.87], trim = [0.72, 0.04, 0.08], show = [...paint], scale = Math.min(devicePixelRatio || 1, 1.6), slow = 0, lap = null, best = +(localStorage.getItem("gt3-lap") || 0), lastI = car.i, passed = 0, cam = { x: 0, y: 3, z: 0, h: car.h, fov: 0.95 }, shown = "", gear = 1, W = 1, H = 1, spare = 0, finished = false, orbit = 0;
   // racing: against a friend's link if there is one, then the house ghost, then your own best lap once that is quicker
   const house = decode(HOUSE.code, road.L), mine = () => decode(localStorage.getItem("gt3-race") || "", road.L); let duel = null, dared = null, shade = 0, haunt = null, fresh = false;
   const rival = () => { const own = mine(); if (dared) return { lap: dared, name: "the challenger" }; return own && own.time < house.time ? { lap: own, name: "your best lap" } : { lap: house, name: HOUSE.name }; };
@@ -209,19 +213,19 @@ async function make(box, stops, calm, onclose, say) {
     // the ghost is drawn first, so your own car always sits in front of it when you overlap
     if (duel && haunt && shade > 0.02 && Math.hypot(haunt.x - eye[0], haunt.z - eye[2]) < 260) {
       const gc = Math.cos(haunt.h), gs = Math.sin(haunt.h), M = new Float32Array([gc, 0, gs, 0, 0, 1, 0, 0, -gs, 0, gc, 0, haunt.x, 0.02, haunt.z, 1]), x = eye[0] - haunt.x, z = eye[2] - haunt.z; gl.useProgram(spook.p); m.bare(); gl.uniformMatrix4fv(spook.u.vp, false, mul(vp, M)); gl.uniform3f(spook.u.eye, x * gc + z * gs, eye[1], -x * gs + z * gc); gl.uniform3f(spook.u.lo, ...m.info.lo); gl.uniform1f(spook.u.span, m.info.span); gl.uniform1f(spook.u.a, shade);
-      const shell = () => parts.forEach(({ p }) => { if (p.stage < 4 && !/disc|caliper/.test(p.name)) m.range(p.f0, p.nf + p.ng); });   // the outside is enough
+      const shell = () => husk.forEach(([f, n]) => m.range(f, n));
       gl.colorMask(false, false, false, false); shell(); gl.colorMask(true, true, true, true); gl.enable(gl.BLEND); gl.depthFunc(gl.EQUAL); shell(); gl.depthFunc(gl.LESS); gl.disable(gl.BLEND);
     }
     const still = body(0, 0, 0.015), lean = body(car.roll, car.pitch, 0.015 + hum), ex = eye[0] - car.x, ez = eye[2] - car.z, u = m.u;
-    m.begin({ vp: still, shift: [0, 0], eye: [ex * c + ez * s, eye[1], -ex * s + ez * c], show: 1, shadow: 1.38, paint: show, lit: 1 }); gl.uniform1f(u.hdg, car.h); gl.uniform1f(u.brake, car.brake > 0 || (auto === null && keys.has("hand")) ? 1 : 0);
+    m.begin({ vp: still, shift: [0, 0], eye: [ex * c + ez * s, eye[1], -ex * s + ez * c], show: 1, shadow: 1.38, paint: show, accent: trim, lit: 1 }); gl.uniform1f(u.hdg, car.h); gl.uniform1f(u.brake, car.brake > 0 || (auto === null && keys.has("hand")) ? 1 : 0);
     const flap = car.gas > 0.5 && Math.abs(car.yaw) < 0.12 && car.v > 25, put = i => { const q = parts[i]; gl.uniformMatrix4fv(u.vp, false, q.wheel || q.held ? still : lean); gl.uniform3f(u.hub, ...(q.held ? [1.27, 0, 0] : q.hub)); gl.uniform3f(u.off, 0, flap && q.p.name === "DRS flap" ? -0.018 : 0, 0); gl.uniform1f(u.turn, q.wheel ? car.spin : 0); gl.uniform2f(u.steer, q.front && (q.wheel || q.held) ? car.steer * 0.9 : 0, q.side || 0); };
-    const skip = viewKind === 2; parts.forEach((q, i) => { if (skip && /Windshield|Rear-view|Carbon roof|Steering|Dash/.test(q.p.name)) return; put(i); m.range(q.p.f0, q.p.nf); }); if (!skip) m.glass((p, i) => put(i)); gl.uniform2f(u.steer, 0, 0); m.end();
+    const skip = viewKind === 2; (skip ? hood : whole).forEach(b => { put(b.i); m.range(b.f, b.n); }); if (!skip) m.glass((p, i) => put(i)); gl.uniform2f(u.steer, 0, 0); m.end();
   }
 
   canvas.addEventListener("webglcontextlost", () => { say("The 3D view stopped. Close this and open it again."); running = false; });
   say("");
   return {
     car, road, stands, tick, draw, view, nextStop, line, get duel() { return duel; }, get haunt() { return haunt; }, get cam() { return cam; }, set auto(v) { auto = v; }, get auto() { return auto; }, keys, input,
-    start(p, challenge) { dared = challenge ? decode(challenge, road.L) : null; fresh = !!dared; paint = [...p]; show = [...p]; running = true; size(); steerButton(); prev = performance.now(); cam.snap = true; say(""); map.width = map.height = 0; const d = Math.min(2, devicePixelRatio || 1); map.width = 200 * d; map.height = 181 * d; if (!raf) raf = requestAnimationFrame(frame); $("#drive-view").focus({ preventScroll: true }); }, pause() { running = false; cancelAnimationFrame(raf); raf = 0; },
+    start(p, challenge, t) { if (t) trim = [...t]; dared = challenge ? decode(challenge, road.L) : null; fresh = !!dared; paint = [...p]; show = [...p]; running = true; size(); steerButton(); prev = performance.now(); cam.snap = true; say(""); map.width = map.height = 0; const d = Math.min(2, devicePixelRatio || 1); map.width = 200 * d; map.height = 181 * d; if (!raf) raf = requestAnimationFrame(frame); $("#drive-view").focus({ preventScroll: true }); }, pause() { running = false; cancelAnimationFrame(raf); raf = 0; },
   };
 }

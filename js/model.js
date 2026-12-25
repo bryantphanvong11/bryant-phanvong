@@ -17,7 +17,8 @@ export const loadModel = name => new Promise((done, fail) => {
 const LOOK = {
   paint: [0xffffff, 0.42, 0.25, 1, 1], carbonpaint: [0x0d0e10, 0.45, 0, 0.55, 2], gloss: [0x08090b, 0.22, 0, 1, 0], black: [0x0b0c0e, 0.55, 0, 0.12, 0], rubber: [0x111214, 0.8, 0, 0.05, 0], carbon: [0x101114, 0.34, 0, 0.9, 2], metal: [0xc6c9ce, 0.30, 1, 0, 0], chrome: [0xe4e7ec, 0.06, 1, 0, 0],
   disc: [0x74767b, 0.36, 0.9, 0, 0], yellow: [0xf0b400, 0.34, 0, 0.9, 0], redcover: [0xb5140f, 0.38, 0, 0.8, 0], alu: [0x9a9fa8, 0.42, 0.85, 0, 0], bronze: [0xa8825c, 0.3, 1, 0, 0], ink: [0x14256b, 0.5, 0, 0.2, 0], tan: [0x74380f, 0.62, 0, 0.1, 0], cloth: [0x17181b, 0.85, 0, 0.04, 0], thread: [0xd9cdbb, 0.7, 0, 0, 0], poly: [0x1c1f25, 0.5, 0, 0.2, 0], rad: [0x23252a, 0.45, 0.6, 0, 0],
-  bowl: [0x9298a2, 0.26, 0.75, 0.25, 0], dial: [0x0a0b10, 0.2, 0, 0.8, 0], screenblue: [0x12305c, 0.15, 0, 1, 0, 0.35], plate: [0xe9ebef, 0.4, 0, 0.4, 0], mesh: [0x5a5f69, 0.4, 0.6, 0.2, 4], lamp: [0xf3f7ff, 0.2, 0, 0.4, 5], red: [0xa80c0c, 0.2, 0, 0.45, 6], glass: [0x0c1012, 0.03, 0, 1, 3, 0.16], clear: [0x20242a, 0.03, 0, 1, 3, 0.07], lens: [0xc3ccd6, 0.05, 0, 1, 3, 0.3], keywhite: [0xf3f1ea, 0.5, 0, 0.22, 0], keygrey: [0x99a0ac, 0.5, 0, 0.22, 0], keyblue: [0x1f4bff, 0.45, 0, 0.3, 0], keyred: [0xff3b2f, 0.45, 0, 0.3, 0], keyink: [0x14161f, 0.6, 0, 0, 0], keylight: [0xffffff, 0.6, 0, 0, 0], casemetal: [0x23262e, 0.34, 0.75, 0.25, 0], led: [0x1f4bff, 0.4, 0, 0, 7], screen: [0x05070c, 0.1, 0, 0.5, 8], shadow: [0, 1, 0, 0, 9],
+  bowl: [0x9298a2, 0.26, 0.75, 0.25, 0], dial: [0x0a0b10, 0.2, 0, 0.8, 0], screenblue: [0x12305c, 0.15, 0, 1, 0, 0.35], plate: [0xe9ebef, 0.4, 0, 0.4, 0], mesh: [0x5a5f69, 0.4, 0.6, 0.2, 4], lamp: [0xf3f7ff, 0.2, 0, 0.4, 5], red: [0xa80c0c, 0.2, 0, 0.45, 6], glass: [0x0c1012, 0.03, 0, 1, 3, 0.16], clear: [0x20242a, 0.03, 0, 1, 3, 0.07], lens: [0xc3ccd6, 0.05, 0, 1, 3, 0.3], keywhite: [0xf3f1ea, 0.5, 0, 0.22, 0], keygrey: [0x99a0ac, 0.5, 0, 0.22, 0], keyblue: [0x1f4bff, 0.45, 0, 0.3, 0], keyred: [0xff3b2f, 0.45, 0, 0.3, 0], keyink: [0x14161f, 0.6, 0, 0, 0], keylight: [0xffffff, 0.6, 0, 0, 0], casemetal: [0x23262e, 0.34, 0.75, 0.25, 0], led: [0x1f4bff, 0.4, 0, 0, 7], screen: [0x05070c, 0.1, 0, 0.5, 8], accent: [0xffffff, 0.34, 0.35, 1, 1.25], satin: [0x17181b, 0.5, 0, 0.22, 0], suede: [0x15161a, 0.92, 0, 0.02, 0], redcloth: [0xa3121a, 0.8, 0, 0.04, 0], redbelt: [0xb5141d, 0.7, 0, 0.05, 0], redlamp: [0xff1208, 0.2, 0, 0.45, 6], plateblue: [0x0b3fae, 0.4, 0, 0.4, 0], tint: [0x050608, 0.03, 0, 1, 3, 0.6],
+  shadow: [0, 1, 0, 0, 9],
 };
 export const lin = c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 
@@ -34,7 +35,7 @@ uniform mat4 vp; uniform vec2 shift; uniform vec3 off, hub, lo; uniform float tu
 void main(){ vec3 q=lo+p*span, n=vec3(oct,1.-abs(oct.x)-abs(oct.y)); if(n.z<0.) n.xy=(1.-abs(n.yx))*vec2(n.x>=0.?1.:-1.,n.y>=0.?1.:-1.);
   float s=sin(turn), k=cos(turn); mat3 r=mat3(k,s,0.,-s,k,0.,0.,0.,1.); mat3 y=mat3(cos(steer.x),0.,sin(steer.x),0.,1.,0.,-sin(steer.x),0.,cos(steer.x)); vec3 pin=vec3(0.,0.,steer.y); o=q; nn=y*(r*normalize(n)); m=id.x; ao=mix(shade.x,shade.y,solo); w=(y*(r*(q-hub)-pin)+pin+hub+off-vec3(0.,lift,0.))*scale; gl_Position=vp*vec4(w,1.); gl_Position.xy+=shift*gl_Position.w; }`;
 const FS = (n, room) => `#version 300 es
-precision highp float; in vec3 o, w, nn; in float ao; flat in uint m; uniform vec4 A[${n}], B[${n}]; uniform vec3 paint, eye; uniform float show, lit, up, brake; uniform vec4 glow, pane_; uniform sampler2D ink; out vec4 f;
+precision highp float; in vec3 o, w, nn; in float ao; flat in uint m; uniform vec4 A[${n}], B[${n}]; uniform vec3 paint, accent, eye; uniform float show, lit, up, brake; uniform vec4 glow, pane_; uniform sampler2D ink; out vec4 f;
 float hash(vec3 v){ v=fract(v*.3183099+.1); v*=17.; return fract(v.x*v.y*v.z*(v.x+v.y+v.z)); }
 float pane(vec2 p,vec2 c,vec2 h,float s){ vec2 d=abs(p-c)-h; return smoothstep(s,-s,d.x)*smoothstep(s,-s,d.y); }
 ${room}
@@ -43,7 +44,7 @@ void main(){
   vec4 a=A[m], b=B[m]; float kind=b.z; if(kind>8.5){ f=vec4(0.,0.,0.,ao*.72*show); return; }
   if(hash(floor(o*20.))>show*1.02) discard;
   vec3 V=normalize(eye-w), N=normalize(nn), c=a.rgb; float rough=a.a, metal=b.x, coat=b.y, open=ao, bend=min(.5,length(fwidth(N))*.55); rough=min(1.,rough+bend); bool back=!gl_FrontFacing&&kind!=3.;
-  if(kind>.5&&kind<1.5) c=paint;
+  if(kind>.5&&kind<1.5) c=kind>1.1?accent:paint;
   if(back){ N=-N; c=vec3(.012); rough=.7; metal=0.; coat=0.; kind=0.; open=.5+.3*ao; } else if(dot(N,V)<0.) N=normalize(N-V*dot(N,V)*1.02);
   float nv=max(dot(N,V),.001), sp=clamp(pow(nv+open,exp2(-5.*rough-1.))-1.+open,0.,1.); vec3 R=reflect(-V,N);
   if(kind>1.5&&kind<2.5){ // woven carbon under lacquer
@@ -53,7 +54,7 @@ void main(){
   float fr=pow(1.-nv,5.); vec3 F0=mix(vec3(.04),c,metal), Fb=F0+(max(vec3(1.-rough),F0)-F0)*fr;
   if(kind>2.5&&kind<3.5){ float k=.05+.95*fr; vec3 e=studio(R,.0)*k*.30*show; float al=clamp(b.w+k*.5,0.,1.); f=vec4(tone(e+c*al*.35),al)*show; return; }
   float dif_=irr.y; vec3 k=c*(1.-metal)*irr*.95+studio(R,rough)*Fb*sp;
-  if(kind>.5&&kind<1.5) k+=studio(R,.32)*c*.42*sp;            // metallic flake under the lacquer
+  if(kind>.5&&kind<1.5) k+=studio(R,.32)*c*mix(.42,.10,smoothstep(.12,.42,dot(c,vec3(.33))))*sp;            // metallic flake under the lacquer
   if(coat>0.) k=k*(1.-coat*(.04+.6*fr))+studio(R,bend)*(.05+.95*fr*(1.-bend))*coat*clamp(pow(nv+open,.7)-1.+open,0.,1.);
   if(kind>4.5&&kind<5.5) k=mix(c*.75,vec3(2.4,2.35,2.1),lit)+k*.2; if(kind>5.5&&kind<6.5) k+=vec3(.55,.012,.01)*(.35+1.8*lit+brake*5.);
   if(kind>6.5&&kind<7.5) k=glow.rgb*2.2; else if(kind>7.5) k=pow(texture(ink,(o.xz-pane_.xy)/pane_.zw+.5).rgb,vec3(2.2))*1.7+k*.25; else k=mix(k,glow.rgb*(.75+.6*dif_),glow.a*step(.01,b.y));
@@ -74,6 +75,8 @@ export function studio(gl, build, { info, verts, index }, U, LIFT, room = ROOM) 
   const range = (f0, n) => n && gl.drawElements(gl.TRIANGLES, n * 3, gl.UNSIGNED_INT, f0 * 12);
   return {
     parts, info, u, range,
+    // stretches of neighbouring parts that pass the test, as [first, count]
+    runs(ok, glass = false) { const out = []; parts.forEach(p => { if (!ok(p)) return; const n = p.nf + (glass ? p.ng : 0), l = out.at(-1); if (l && l[0] + l[1] === p.f0) l[1] += n; else out.push([p.f0, n]); }); return out; },
     // the component a ray from the camera hits first
     pick(eye, dir) {
       if (!pos) unpack(); const [dx, dy, dz] = dir; let best = Infinity, hit = -1;
@@ -86,9 +89,9 @@ export function studio(gl, build, { info, verts, index }, U, LIFT, room = ROOM) 
       });
       return hit;
     },
-    begin({ vp, shift, eye, show, shadow = show, paint = [1, 1, 1], lit = 0 }) {
+    begin({ vp, shift, eye, show, shadow = show, paint = [1, 1, 1], accent = [0.03, 0.031, 0.035], lit = 0 }) {
       gl.useProgram(prog); gl.bindVertexArray(vao); gl.disable(gl.CULL_FACE);
-      gl.uniformMatrix4fv(u.vp, false, vp); gl.uniform2f(u.shift, ...shift); gl.uniform3f(u.eye, ...eye); gl.uniform3f(u.paint, ...paint.map(lin)); gl.uniform3f(u.lo, ...info.lo); gl.uniform1f(u.span, info.span); gl.uniform1f(u.scale, U); gl.uniform1f(u.lift, LIFT); gl.uniform1f(u.lit, lit); gl.uniform4f(u.glow, 0, 0, 0, 0);
+      gl.uniformMatrix4fv(u.vp, false, vp); gl.uniform2f(u.shift, ...shift); gl.uniform3f(u.eye, ...eye); gl.uniform3f(u.paint, ...paint.map(lin)); gl.uniform3f(u.accent, ...accent.map(lin)); gl.uniform3f(u.lo, ...info.lo); gl.uniform1f(u.span, info.span); gl.uniform1f(u.scale, U); gl.uniform1f(u.lift, LIFT); gl.uniform1f(u.lit, lit); gl.uniform4f(u.glow, 0, 0, 0, 0);
       gl.uniform3f(u.off, 0, 0, 0); gl.uniform3f(u.hub, 0, 0, 0); gl.uniform1f(u.turn, 0); gl.uniform1f(u.solo, 0); gl.uniform1f(u.up, 0); gl.uniform1f(u.show, shadow);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); range(info.shadow.f0, info.shadow.nf); gl.depthMask(true); gl.disable(gl.BLEND); gl.uniform1f(u.show, show);
     },

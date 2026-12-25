@@ -101,24 +101,24 @@ export function globe() {
 }
 
 /* ---------- 911 GT3 RS as blocks. gt3.js takes over once they have settled ---------- */
-const PAINTED = { paint: 1, carbonpaint: 0x17181b, gloss: 0x101115, black: 0x121317, rubber: 0x1a1b20, carbon: 0x1d1e23, metal: 0xc4c8cf, chrome: 0xdfe3e9, disc: 0x8a8d93, yellow: 0xf0b400, glass: 0x27313c, clear: 0xb9c6d2, lens: 0xe6eefa, red: 0xd81a14, plate: 0xf2f4f8, lamp: 0xffffff, bronze: 0xa8825c };
+const PAINTED = { paint: 1, carbonpaint: 0x17181b, gloss: 0x101115, black: 0x121317, rubber: 0x1a1b20, carbon: 0x1d1e23, metal: 0xc4c8cf, chrome: 0xdfe3e9, disc: 0x8a8d93, yellow: 0xf0b400, glass: 0x27313c, clear: 0xb9c6d2, lens: 0xe6eefa, red: 0xd81a14, redlamp: 0xd81a14, accent: 2, satin: 0x15161a, suede: 0x15161a, tint: 0x1b2028, redbelt: 0xb5141d, plateblue: 0x0b3fae, plate: 0xf2f4f8, lamp: 0xffffff, bronze: 0xa8825c };
 // how much room each step of the teardown needs: width, height
-const FRAME = [[11.9, 5.6], [17, 9.8], [16.4, 9.8], [13.6, 9.2], [15.8, 8], [12.6, 9], [11.4, 7.4], [11.4, 8.4], [12, 6.6], [20, 11.4]];
+const FRAME = [[12.3, 5.7], [19.1, 12.8], [20.1, 8.9], [16.3, 12.9], [19.3, 11.1], [17.2, 9.0], [13.6, 6.8], [12.6, 10.0], [12.5, 7.3], [7.6, 6.0], [12.4, 5.2], [6.6, 4.8], [13.0, 6.6], [20.7, 12.6]], STEPS = FRAME.length - 1;
 export function car() {
   const U = 2.45, raw = Uint8Array.from(atob(BLOCKS), c => c.charCodeAt(0)), n = raw.length / 5, puffs = 150, hubs = [[1.27, 0.35], [-1.187, 0.367]], out = [], meta = [];
-  for (let i = 0; i < n; i++) { const [a, b, c, m, w] = raw.subarray(i * 5, i * 5 + 5), k = PAINTED[MATS[m]] ?? 0x2a2c32; out.push([(a * 0.02 - 2.55) * U, (b * 0.008 - 0.68) * U, (c * 0.01 - 1.27) * U, CELL * U * 1.02, k === 1 ? WHITE : k]); meta.push({ paint: k === 1, hub: w ? hubs[w > 2 ? 1 : 0] : null }); }
+  for (let i = 0; i < n; i++) { const [a, b, c, m, w] = raw.subarray(i * 5, i * 5 + 5), k = PAINTED[MATS[m]] ?? 0x2a2c32; out.push([(a * 0.02 - 2.55) * U, (b * 0.008 - 0.68) * U, (c * 0.01 - 1.27) * U, CELL * U * 1.02, k < 3 ? WHITE : k]); meta.push({ paint: k, hub: w ? hubs[w > 2 ? 1 : 0] : null }); }
   for (let i = 0; i < puffs; i++) { out.push([-2.4 * U, -0.33 * U, 0, 0.1, 0x9aa3b8]); meta.push({ puff: i }); }
-  const start = rgb(0x3b3c3f), o = pack(out, 11.9, 5.6, { paint: start, engine: false, step: 0, push: 0.3, solid: "car", open: 0, rev: 0, spin: 0, shown: [...start] }), P0 = o.P.slice(), paint = [...start]; let rev = 0, spin = 0;
+  const start = rgb(0xc9ced3), red = rgb(0xb80a14), o = pack(out, 11.9, 5.6, { paint: start, wheels: red, trim: [...red], engine: false, step: 0, push: 0.3, solid: "car", open: 0, rev: 0, spin: 0, shown: [...start] }), P0 = o.P.slice(), paint = [...start]; let rev = 0, spin = 0;
   o.tick = (t, q, dt, idle, still) => {
-    const g = still ? 1 : Math.min(1, dt * 5); rev += ((o.engine ? 1 : 0) - rev) * g; spin -= dt * rev * 17; for (let k = 0; k < 3; k++) paint[k] += (o.paint[k] - paint[k]) * g;
+    const g = still ? 1 : Math.min(1, dt * 5); rev += ((o.engine ? 1 : 0) - rev) * g; spin -= dt * rev * 17; for (let k = 0; k < 3; k++) { paint[k] += (o.paint[k] - paint[k]) * g; o.trim[k] += (o.wheels[k] - o.trim[k]) * g; }
     // each step of the teardown gets the same share of the way
-    const gap = o.step - o.open; o.open += still ? gap : Math.sign(gap) * Math.min(Math.abs(gap), dt * Math.max(0.09, Math.abs(gap) * 0.7)); o.rev = rev; o.spin = spin; o.shown = paint;
-    const at = o.open * 9, i0 = Math.min(8, Math.floor(at)), f = at - i0; o.w = lerp(FRAME[i0][0], FRAME[i0 + 1][0], f); o.h = lerp(FRAME[i0][1], FRAME[i0 + 1][1], f);
+    const gap = o.step - o.open; o.open += still ? gap : Math.sign(gap) * Math.min(Math.abs(gap), dt * Math.max(0.07, Math.abs(gap) * 0.7)); o.rev = rev; o.spin = spin; o.shown = paint;
+    const at = o.open * STEPS, i0 = Math.min(STEPS - 1, Math.floor(at)), f = at - i0; o.w = lerp(FRAME[i0][0], FRAME[i0 + 1][0], f); o.h = lerp(FRAME[i0][1], FRAME[i0 + 1][1], f);
     const c = Math.cos(spin), s = Math.sin(spin), hum = Math.sin(t * 70) * 0.012 * rev;
     for (let i = 0; i < o.n; i++) { const m = meta[i], j = i * 3;
       if (m.puff !== undefined) { const p = (t * 1.1 + m.puff / puffs) % 1; o.P[j] = (-2.32 - p * 1.1) * U; o.P[j + 1] = (-0.33 + p * p * 0.3 + Math.sin(m.puff * 7) * 0.12 * p) * U; o.P[j + 2] = ((m.puff % 2 ? 0.06 : -0.06) + Math.sin(m.puff * 13) * 0.2 * p) * U; o.S[j] = o.S[j + 1] = o.S[j + 2] = rev * Math.sin(p * Math.PI) * 0.26; continue; }
       if (m.hub) { const x = P0[j] - m.hub[0] * U, y = P0[j + 1] - (m.hub[1] - 0.68) * U; o.P[j] = m.hub[0] * U + x * c - y * s; o.P[j + 1] = (m.hub[1] - 0.68) * U + x * s + y * c; } else o.P[j + 1] = P0[j + 1] + hum;
-      if (m.paint) for (let k = 0; k < 3; k++) o.C[j + k] = paint[k]; } };
+      if (m.paint < 3) for (let k = 0; k < 3; k++) o.C[j + k] = (m.paint === 1 ? paint : o.trim)[k]; } };
   return o;
 }
 

@@ -13,21 +13,23 @@ def wheel(front):
     V=np.stack([np.cos(a)[:,None]*r,np.sin(a)[:,None]*r,h],-1).reshape(-1,3); G["tyre"]=auto(V,outward(V,quads(seg,len(p),True,False)),"rubber",30)
     # rim: lip, barrel, inner lip
     L=[(rim-.006,-.016),(rim+.002,-.010),(rim+.004,-.003),(rim+.001,.0015),(rim-.004,.001),(rim-.0075,-.004),(rim-.010,-.014),(rim-.013,-.03),(rim-.022,-.06),(rim-.03,-.11),(rim-.028,-w+.05),(rim-.014,-w+.012),(rim-.008,-w+.004),(rim+.001,-w+.004),(rim+.001,-w+.02),(rim-.018,-w+.06),(rim-.022,-.11),(rim-.012,-.05)]
-    rimm=[lathe(L,mat="gloss",seg=140,closed=True)]
+    rimm=[lathe(L,mat="accent",seg=140,closed=True)]
     z0,zr=-.062,-.007
     def arm(sg):
         t=np.linspace(0,1,22); rr=.040+(rim-.009-.040)*t; d=np.radians(180/14)*sg*np.clip((t-.26)/.74,0,1)**.86; zz=z0+(zr-z0)*(.12*t+.88*t**2.6); th=d
         P=np.stack([np.cos(th)*rr,np.sin(th)*rr,zz],-1); sec=np.array([(-.0068,0),(-.0052,.0018),(.0052,.0018),(.0068,0),(.0082,-.022),(.005,-.026),(-.005,-.026),(-.0082,-.022)])
-        k=np.stack([1.65-.75*np.minimum(1,t*1.6)+.35*np.clip((t-.9)/.1,0,1),1.5-.75*t],-1); return sweep(P,sec,"gloss",up=(0,0,1),scale=k,fixed=True)
+        k=np.stack([1.65-.75*np.minimum(1,t*1.6)+.35*np.clip((t-.9)/.1,0,1),1.5-.75*t],-1); return sweep(P,sec,"accent",up=(0,0,1),scale=k,fixed=True)
     A=join([arm(1),arm(-1)])
     # web that ties each pair together near the hub
-    web=plate([(.03,-.018),(.105,-.0125),(.128,-.004),(.128,.004),(.105,.0125),(.03,.018)],-.093,-.066,mat="gloss",bev=.003); A=join([A,web])
+    web=plate([(.03,-.018),(.105,-.0125),(.128,-.004),(.128,.004),(.105,.0125),(.03,.018)],-.093,-.066,mat="accent",bev=.003); A=join([A,web])
     rimm+=[turn(A,k*360/7+(90 if front else 77)) for k in range(7)]
-    rimm+=[lathe([(0,-.10),(.060,-.10),(.064,-.092),(.060,-.066),(.052,-.060),(.0,-.060)],mat="gloss",seg=70)]
+    rimm+=[lathe([(0,-.10),(.060,-.10),(.064,-.092),(.060,-.066),(.052,-.060),(.0,-.060)],mat="accent",seg=70)]
     G["rim"]=join(rimm)
     # centre lock: toothed ring, dish and cap
     n=20; a=np.arange(n*4)/(n*4)*TAU; rr=np.where(np.arange(n*4)%4<2,.0445,.0395); star=np.stack([np.cos(a)*rr,np.sin(a)*rr],-1)
-    G["lock"]=join([plate(star,-.062,-.036,mat="metal",bev=.0015),lathe([(.050,-.062),(.0515,-.055),(.0505,-.044),(.0465,-.042),(.0455,-.050),(.0455,-.062)],mat="metal",seg=80),lathe([(.0335,-.040),(.0335,-.033),(.0315,-.0305),(.029,-.0305),(.0275,-.033),(0,-.031)],mat="metal",seg=60)]+[lathe([(.0022,-.037),(.0022,-.0345),(0,-.034)],(np.cos(t)*.0372,np.sin(t)*.0372,0),mat="black",seg=8) for t in np.arange(20)/20*TAU])
+    G["cap"]=join([lathe([(.0335,-.040),(.0335,-.033),(.0315,-.0305),(.029,-.0305),(.0275,-.033),(0,-.031)],mat="gloss",seg=60),lathe([(.012,-.0308),(.012,-.0302),(0,-.0302)],mat="metal",seg=30)])
+    G["valve"]=tube([(rim-.010,0,-.050),(rim-.030,0,-.042),(rim-.038,0,-.030)],.0042,"metal",10)
+    G["lock"]=join([plate(star,-.062,-.036,mat="black",bev=.0015),lathe([(.050,-.062),(.0515,-.055),(.0505,-.044),(.0465,-.042),(.0455,-.050),(.0455,-.062)],mat="metal",seg=80)]+[lathe([(.0022,-.037),(.0022,-.0345),(0,-.034)],(np.cos(t)*.0372,np.sin(t)*.0372,0),mat="black",seg=8) for t in np.arange(20)/20*TAU])
     return G
 def brake(front):
     r=.214 if front else .204; G={}; h=.034
@@ -38,6 +40,13 @@ def brake(front):
         for j in range(5): t=k/24*TAU+j*.085+(j%2)*.04; q=.122+j*(r-.138)/4.4; H.append(lathe([(.0042,-.0006),(.0042,.0004),(0,.0004)],(np.cos(t)*q,np.sin(t)*q,0),mat="black",seg=9))
     G["holes"]=join(H)
     G["hat"]=join([lathe([(.112,-.004),(.112,.003),(.098,.004),(.088,.022),(.055,.026),(0,.026)],mat="black",seg=80)]+[lathe([(.0045,.002),(.0045,.0065),(0,.0065)],(np.cos(t)*.105,np.sin(t)*.105,0),mat="metal",seg=8) for t in np.arange(12)/12*TAU])
+    # pads: friction block on a steel plate, one each side of the disc
+    def pad(z,sg):
+        o=[]
+        for z0,z1,a0,m in ((z,z+sg*.0035,29 if front else 23,"black"),(z+sg*.0035,z+sg*.0065,31 if front else 25,"bronze")):
+            t=np.radians(np.linspace(-a0,a0,17)); q=np.vstack([np.stack([np.cos(t)*(r-.006),np.sin(t)*(r-.006)],-1),np.stack([np.cos(t[::-1])*(r-.070),np.sin(t[::-1])*(r-.070)],-1)]); o.append(plate(q,min(z0,z1),max(z0,z1),"xy",m,.0008))
+        return join(o)
+    G["padout"]=pad(.0008,1); G["padin"]=pad(-h-.0008,-1)
     # caliper: two halves over the disc with a bridge, thicker around the pistons
     ang=np.radians(np.linspace(-40,40,41) if front else np.linspace(-34,34,41)); lob=1+.10*np.cos(np.linspace(-3,3,41)*np.pi/ (1 if front else 1.5))
     def halfc(z0,z1):
@@ -48,5 +57,7 @@ def brake(front):
     C=[halfc(.008,.042),halfc(-h-.045,-h-.008)]
     for a in (-32,-11,11,32) if front else (-25,0,25): C.append(turn(plate(rrect(.022,.05,.006)+[r+.009,0],-h-.02,.018,mat="yellow",bev=.003),a))
     for a in (-24,0,24) if front else (-14,14): C.append(turn(lathe([(.020,.040),(.020,.0445),(.017,.046),(0,.046)],(.168,0,0),mat="yellow",seg=28),a))
-    G["caliper"]=turn(join(C),0 if front else 0)
+    G["caliper"]=join(C)
+    G["pistons"]=join([turn(lathe([(0,.0145),(.016,.0145),(.016,.0085),(.012,.0078),(0,.0078)][::-1],(.168,0,0),mat="metal",seg=28),a) for a in ((-24,0,24) if front else (-14,14))]+[turn(lathe([(0,-h-.0078),(.012,-h-.0078),(.016,-h-.0085),(.016,-h-.0145),(0,-h-.0145)][::-1],(.168,0,0),mat="metal",seg=28),a) for a in ((-24,0,24) if front else (-14,14))])
+    G["hose"]=tube(spline([(r+.012,-.010,-h-.030),(r+.045,-.030,-h-.055),(r+.040,-.085,-h-.120),(r-.015,-.120,-h-.190)],22),.0052,"black",10)
     return G

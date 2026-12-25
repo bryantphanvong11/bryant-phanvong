@@ -2,7 +2,7 @@
 import numpy as np, json, base64, time
 from embreex import rtcore_scene as R; from embreex.mesh_construction import TriangleMesh
 J=json.load(open("s.json")); V=np.fromfile("s_v.bin","<f4").reshape(-1,3); N=np.fromfile("s_n.bin","<f4").reshape(-1,3); M=np.fromfile("s_m.bin","u1"); F=np.fromfile("s_f.bin","<u4").reshape(-1,3); MT=J["mats"]
-glass=np.isin(M,[MT.index(k) for k in("glass","clear","lens")]); rng=np.random.default_rng(4)
+glass=np.isin(M,[MT.index(k) for k in("glass","clear","lens","tint")]); rng=np.random.default_rng(4)
 def scene(f): s=R.EmbreeScene(); TriangleMesh(s,V[f].astype("f4")); return s
 def ao(s,p,n,rays,far,power=1.0,seed=0):
     rng=np.random.default_rng(seed)
@@ -14,6 +14,9 @@ def ao(s,p,n,rays,far,power=1.0,seed=0):
 K=np.load("bake.npz"); SH,P,up,gx=K["SH"],K["P"],K["up"],K["gx"]; A,B=np.fromfile("s_a.bin","<f4").reshape(-1,2).T; N/=np.maximum(1e-9,np.linalg.norm(N,axis=1,keepdims=True))
 # ground shadow
 from scipy.ndimage import gaussian_filter; S=gaussian_filter((1-SH).reshape(gx.shape),.9).ravel(); e=np.minimum(np.clip((3.1-abs(P[:,0]))/.7,0,1),np.clip((1.9-abs(P[:,2]))/.6,0,1)); S=S*e*e*(3-2*e); i=np.arange(gx.size).reshape(gx.shape); q=np.stack([i[:-1,:-1],i[:-1,1:],i[1:,1:],i[1:,:-1]],-1).reshape(-1,4); sf=np.vstack([q[:,[0,1,2]],q[:,[0,2,3]]])
+for p,k in zip(J["parts"],K["seen"]):      # out of sight until the car comes apart
+    if k==0 and not p["ng"]: p["hid"]=1
+print("hidden when closed:",sum("hid" in p for p in J["parts"]))
 nv,nf=len(V),len(F); J["shadow"]=dict(f0=nf,nf=len(sf)); V2=np.vstack([V,P]); N2=np.vstack([N,up]); M2=np.r_[M,np.full(len(P),MT.index("shadow"))]; A2=np.r_[A,S]; B2=np.r_[B,S]; F2=np.vstack([F,sf+nv])
 lo=np.array([-3.2,-.1,-2.0]); span=6.4; J["lo"]=lo.tolist(); J["span"]=span
 O=N2/np.abs(N2).sum(1,keepdims=True); xy=O[:,:2].copy(); neg=O[:,2]<0; xy[neg]=((1-np.abs(O[:,[1,0]]))*np.where(O[:,:2]>=0,1,-1))[neg]
@@ -26,7 +29,7 @@ vis=np.zeros(len(F),int)-1
 for k,p in enumerate(J["parts"]): vis[p["f0"]:p["f0"]+p["nf"]+p["ng"]]=k
 X=K["X"]; c=K["c"]; mm=M[F[c,0]]; nm=np.array([p["name"] for p in J["parts"]]); wh=np.zeros(len(nm),int)
 for k,p in enumerate(J["parts"]):
-    if ("wheel," in p["name"] or "tire" in p["name"]): zc=V[p["v0"]:p["v0"]+p["nv"],2].mean(); wh[k]=1+(0 if p["name"].startswith("Front") else 2)+(zc<0)
+    if p.get("spin") and p["stage"]==4: zc=V[p["v0"]:p["v0"]+p["nv"],2].mean(); wh[k]=1+(0 if p["name"].startswith("Front") else 2)+(zc<0)
 ww=wh[vis[c]]
 for cell in np.arange(.040,.09,.0005):
     key=np.floor(X/cell).astype(int); u,inv=np.unique(key,axis=0,return_inverse=True)

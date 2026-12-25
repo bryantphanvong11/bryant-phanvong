@@ -92,24 +92,29 @@ if (matchMedia("(hover:none)").matches && !(window.DeviceMotionEvent?.requestPer
 
 /* ---------- The car ---------- */
 const tag = $("#part");
-const PAINTS = [["Slate grey", 0x3b3c3f], ["Green", 0x6cc71e], ["Red", 0xe3211c], ["Blue", 0x1c62e8], ["Yellow", 0xffc800], ["White", 0xf4f6fa]];
+// body colour, then the wheels and door stripe
+const PAINTS = [["White", 0xc9ced3, 0xb80a14], ["Slate grey", 0x3b3c3f, 0x0b0c0e], ["Green", 0x6cc71e, 0x0b0c0e], ["Red", 0xe3211c, 0x0b0c0e], ["Blue", 0x1c62e8, 0xb9bdc4], ["Yellow", 0xffc800, 0x0b0c0e]], split = hex => [(hex >> 16) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255];
 const garage = f => { if (world) { f(world.get("car")); world.wake(); } };
-PAINTS.forEach(([name, hex], i) => {
+PAINTS.forEach(([name, hex, wheels], i) => {
   const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", name + " paint"); b.setAttribute("aria-pressed", !i); b.style.setProperty("--paint", "#" + hex.toString(16));
-  b.addEventListener("click", () => { [...$("#paints").children].forEach(o => o.setAttribute("aria-pressed", o === b)); garage(c => { c.paint = [(hex >> 16) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255]; }); }); $("#paints").append(b);
+  b.addEventListener("click", () => { [...$("#paints").children].forEach(o => o.setAttribute("aria-pressed", o === b)); garage(c => { c.paint = split(hex); c.wheels = split(wheels); }); }); $("#paints").append(b);
 });
 $("#engine").addEventListener("click", e => garage(c => { c.engine = !c.engine; e.target.textContent = c.engine ? "Stop the engine" : "Start the engine"; }));
 // taking it apart, one layer at a time
 const LAYERS = [
   ["Aero", "The wing, splitter, side skirts and diffuser press the car onto the road."],
-  ["Body panels", "Hood, doors, fenders, roof and bumpers. Much of it is carbon fiber to save weight."],
-  ["Glass and lights", "The windshield, windows and matrix LED headlights."],
-  ["Wheels and brakes", "Center-lock wheels, wide tires and drilled discs with yellow calipers."],
-  ["Cabin", "Carbon bucket seats, the dash and a steel roll cage."],
+  ["Bumpers, hood and lid", "The hood lets hot air out through two big outlets, right behind the center radiator."],
+  ["Doors, fenders and roof", "The vents on top of the front fenders let air out of the wheel wells."],
+  ["Glass and lights", "The windshield, windows, four-point headlights and the light strip across the back."],
+  ["Wheels and tires", "One center lock holds each wheel. The rear tires are 335 mm wide."],
+  ["Brakes", "Drilled discs. Six pistons squeeze each front one, and four squeeze each rear one."],
+  ["Cabin", "Carbon bucket seats, six-point harnesses, the dash and a steel roll cage."],
   ["Suspension", "Springs, dampers and double wishbones hold each wheel against the road."],
-  ["Engine and gearbox", "A 4.0-liter flat-six behind the rear axle, with a throttle for every cylinder."],
-  ["Cooling, fuel and chassis", "The radiator, tank and frame that everything else bolts onto."],
-  ["Every piece", "All 103 parts at once, from the wing down to the frame."],
+  ["Intake and exhaust", "Every cylinder has its own throttle. The exhaust leaves through two center pipes."],
+  ["Engine", "A 4.0-liter flat-six: crankshaft, six rods, six pistons and four camshafts."],
+  ["Gearbox and driveline", "All seven gears of the PDK gearbox, its dual clutch and the drive shafts."],
+  ["Cooling, fuel and chassis", "The radiator, fuel tank, steering and the frame that everything else bolts onto."],
+  ["Every piece", "All 300 parts at once, from the wing down to the frame."],
 ];
 let layer = 0;
 function strip(n) {
@@ -123,7 +128,7 @@ $("#apart").addEventListener("click", () => strip(layer ? 0 : 1)); $("#more").ad
 async function race(challenge) {
   world?.pause(true); root.classList.add("racing");
   const back = () => { if (!root.classList.contains("touring")) world?.pause(false); root.classList.remove("racing"); };
-  try { const { open } = await import("./drive.js"); await open(PROJECTS.map(p => ({ ...p, ...colours(p.id) })), { paint: world ? world.get("car").paint : [0.23, 0.235, 0.25], calm, challenge: typeof challenge === "string" ? challenge : null, onclose: go => { back(); if (go) short.close(); if (go) document.getElementById(go).scrollIntoView({ behavior: "instant" }); } }); }
+  try { const { open } = await import("./drive.js"); await open(PROJECTS.map(p => ({ ...p, ...colours(p.id) })), { paint: world ? world.get("car").paint : split(PAINTS[0][1]), trim: world ? world.get("car").wheels : split(PAINTS[0][2]), calm, challenge: typeof challenge === "string" ? challenge : null, onclose: go => { back(); if (go) short.close(); if (go) document.getElementById(go).scrollIntoView({ behavior: "instant" }); } }); }
   catch (e) { console.info("No track:", e.message); $("#drive").close?.(); back(); }
 }
 $$("[data-race]").forEach(b => b.addEventListener("click", race)); $("#drive-exit").addEventListener("click", () => $("#drive").close(""));
