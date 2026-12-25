@@ -119,10 +119,10 @@ function strip(n) {
 $("#apart").addEventListener("click", () => strip(layer ? 0 : 1)); $("#more").addEventListener("click", () => strip(layer + 1)); $("#less").addEventListener("click", () => strip(layer - 1)); $("#layer").addEventListener("input", e => strip(+e.target.value));
 
 // the track is only downloaded when someone wants to drive
-async function race() {
+async function race(challenge) {
   world?.pause(true); root.classList.add("racing");
   const back = () => { if (!root.classList.contains("touring")) world?.pause(false); root.classList.remove("racing"); };
-  try { const { open } = await import("./drive.js"); await open(PROJECTS.map(p => ({ ...p, ...colours(p.id) })), { paint: world ? world.get("car").paint : [0.23, 0.235, 0.25], calm, onclose: go => { back(); if (go) short.close(); if (go) document.getElementById(go).scrollIntoView({ behavior: "instant" }); } }); }
+  try { const { open } = await import("./drive.js"); await open(PROJECTS.map(p => ({ ...p, ...colours(p.id) })), { paint: world ? world.get("car").paint : [0.23, 0.235, 0.25], calm, challenge: typeof challenge === "string" ? challenge : null, onclose: go => { back(); if (go) short.close(); if (go) document.getElementById(go).scrollIntoView({ behavior: "instant" }); } }); }
   catch (e) { console.info("No track:", e.message); $("#drive").close?.(); back(); }
 }
 $$("[data-race]").forEach(b => b.addEventListener("click", race)); $("#drive-exit").addEventListener("click", () => $("#drive").close(""));
@@ -132,6 +132,9 @@ const colours = id => { const s = document.getElementById(id).style; return { bg
 const short = quick({ chapters, projects: PROJECTS, colours, calm, world: () => world });
 $$("[data-quick]").forEach(b => b.addEventListener("click", () => short.open()));
 if (location.hash === "#quick") blocksReady.then(() => short.open());
+// a challenge link carries somebody's whole lap
+function dared() { const code = location.hash.match(/^#race=([\w-]{40,900})$/)?.[1]; if (!code) return; history.replaceState(null, "", location.pathname); blocksReady.then(() => race(code)); }
+dared(); addEventListener("hashchange", dared);
 
 // name the part you point at or tap
 function label(x, y) {

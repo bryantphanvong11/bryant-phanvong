@@ -98,6 +98,8 @@ export function studio(gl, build, { info, verts, index }, U, LIFT, room = ROOM) 
       gl.enable(gl.BLEND); gl.depthMask(false); gl.enable(gl.CULL_FACE); for (const side of [gl.FRONT, gl.BACK]) { gl.cullFace(side); panes.forEach(([p, i]) => { set(p, i); range(p.f0 + p.nf, p.ng); }); }
       gl.cullFace(gl.BACK); gl.depthMask(true); gl.disable(gl.BLEND);
     },
+    // the bare shape, for drawing it with another shader
+    bare() { gl.bindVertexArray(vao); },
     end() { gl.bindVertexArray(null); gl.enable(gl.CULL_FACE); },
   };
 }

@@ -203,6 +203,12 @@ h1 .row,h1>span{display:block}
 .d-top button:hover{background:#262b3b}
 #drive-next{background:#ffc800;color:#0b0d14}#drive-next:hover{background:#ffd84a}
 #drive-exit{margin-left:auto}
+#drive-go{position:absolute;left:50%;top:30%;translate:-50% -50%;font-size:clamp(6rem,20vw,13rem);font-weight:900;line-height:1;letter-spacing:-.04em;color:#fff;text-shadow:0 4px 0 #0b0d14,0 0 26px #0b0d14aa;pointer-events:none}
+#drive-go:empty{display:none}
+#drive-race{background:#7cc6ff!important;color:#0b0d14!important}
+#drive-note[data-lead=yes]{background:#35d399}
+#drive-card input{width:100%;margin-top:6px;padding:10px;border:0;border-radius:5px;background:#fff;color:#0b0d14}
+#drive-card .fine:empty{display:none}
 #drive-card{position:absolute;right:16px;top:84px;width:min(380px,calc(100% - 32px));user-select:text;-webkit-user-select:text}
 #drive-card:empty{display:none}
 #drive-card{padding:20px 22px 22px;border-radius:10px;background:#0b0d14;display:grid;gap:10px;animation:rise .4s cubic-bezier(.16,1,.3,1) both}
@@ -225,7 +231,8 @@ h1 .row,h1>span{display:block}
 .d-pads .gas{background:#35d399;color:#0b0d14}.d-pads .held{scale:.93;filter:brightness(1.35)}
 @media (hover:hover){.d-pads{display:none}}
 @media (hover:none){.d-map{bottom:108px}.d-dash{bottom:108px}#drive-map{width:120px;height:109px}#drive-speed{font-size:2.2rem}.d-speed span,#drive-best,#drive-reset{display:none}}
-@media (max-width:700px){.d-top button{padding:0 12px;font-size:.95rem;order:2}#drive-next{order:0!important}#drive-exit{order:1!important}#home .btn{padding:0 18px}#drive-card{top:128px;padding:14px 16px}#drive-card h2{font-size:1.45rem}}
+@media (max-width:1150px){.d-top{gap:6px}.d-top button{padding:0 11px;font-size:.92rem}}
+@media (max-width:700px){.d-top{gap:6px}.d-top button{padding:0 10px;font-size:.88rem;order:2}#drive-next{order:0!important}#drive-exit{order:1!important}#home .btn{padding:0 18px}#drive-card{top:128px;padding:14px 16px}#drive-card h2{font-size:1.45rem}}
 @media (max-height:480px){.d-map{bottom:16px;left:50%;translate:-50%}.d-map canvas{display:none}.d-dash{bottom:100px}#drive-card{top:66px;width:300px;padding:12px 14px}}
 
 /* building site */

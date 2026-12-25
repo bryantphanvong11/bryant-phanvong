@@ -345,11 +345,13 @@
   <p id="drive-wait" role="status"></p>
   <div class="d-top">
     <button type="button" id="drive-next">Drive me to the next stop</button>
+    <button type="button" id="drive-race">Race the ghost</button>
     <button type="button" id="drive-cam">Change view</button>
     <button type="button" id="drive-sound" aria-pressed="false">Sound: off</button>
     <button type="button" id="drive-reset">Back on the road</button>
     <button type="button" id="drive-exit">Leave the track</button>
   </div>
+  <p id="drive-go" aria-live="assertive"></p>
   <div id="drive-card" aria-live="polite"></div>
   <div class="d-map"><canvas id="drive-map" aria-hidden="true"></canvas><p id="drive-count"></p></div>
   <div class="d-dash"><p id="drive-note" role="status"></p><p class="d-lap"><span id="drive-lap"></span><span id="drive-best"></span></p><p class="d-speed"><b id="drive-speed">0</b> mph<span>Gear <b id="drive-gear">1</b></span></p></div>
