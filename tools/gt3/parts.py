@@ -12,7 +12,7 @@ for tag,f,xw,yw,zo in (("F",True,FX,.35,.925),("R",False,RX,.367,.945)):
 def mirror():
     S=[]
     for t in np.linspace(0,1,17):
-        zz=.868+.245*t; e=np.sin(np.pi*np.clip(t*.93+.045,0,1))**.42; hy=.064*e*(1-.10*t); hx=.060*e*(1-.05*t); a=np.linspace(0,TAU,36,endpoint=False); c,s=np.cos(a),np.sin(a); xx=np.where(c>0,np.abs(c)**.75*1.25,-np.abs(c)**.42*.62)*hx; yy=np.sign(s)*np.abs(s)**.82*hy
+        zz=.868+.245*t; e=np.sin(np.pi*np.clip(t*.93+.045,0,1))**.30; hy=.064*e*(1-.10*t); hx=.060*e*(1-.05*t); a=np.linspace(0,TAU,36,endpoint=False); c,s=np.cos(a),np.sin(a); xx=np.where(c>0,np.abs(c)**.75*1.25,-np.abs(c)**.42*.62)*hx; yy=np.sign(s)*np.abs(s)**.68*hy
         S.append(np.stack([.478-.075*t**1.4+xx,.952+.012*t+yy,np.full(36,zz)],-1))
     m=[loft(S,"paint",ang=70)]; f=[]
     H["mirrorglass"]=copy(plate(smooth([(-.105,-.030),(-.09,.042),(0,.050),(.09,.042),(.102,-.01),(.07,-.045),(-.06,-.047)],n=60),0,.004,"zy","chrome",.001),(.3925,.955,.992)); H["mirrorglass"].V[:,0]-=(H["mirrorglass"].V[:,2]-.992)*.33
@@ -44,15 +44,17 @@ W["splitter"]=join([lip(E1,.128,.143,1.60),lip([(a-.02,b*.985) for a,b in E1],.1
 H["sideblade"]=plate(smooth([(.885,.50),(.785,.515),(.748,.46),(.738,.30),(.74,.14),(.905,.125),(.880,.22),(.872,.36)],corners=(0,1,4,5),n=60),.905,.922,"xy","gloss",.004)
 H["skirtblade"]=plate(smooth([(.80,.80),(.80,.945),(.60,.962),(0,.955),(-.55,.962),(-.76,.945),(-.80,.80)],corners=(0,1,5,6),n=60),.122,.136,"xz","gloss",.004)
 H["skirtfin"]=sweep(spline([(.76,.150,.905),(.55,.185,.915),(.42,.200,.915),(-.45,.180,.918),(-.62,.205,.918),(-.76,.215,.915)],40),rrect(.006,.022,.002,2),"gloss",fixed=True)
-W["diffuser"]=sheet(lambda u,v:np.stack([-1.62-.56*u,.115+.135*u**1.8,v],-1),np.linspace(0,1,14),np.linspace(-.58,.58,10),"gloss"); D=[]
-for z0 in (-.54,-.38,-.22,.22,.38,.54): D.append(plate([(-1.68,.112),(-2.08,.118),(-2.165,.17),(-2.185,.248),(-2.0,.185)],z0-.0045,z0+.0045,"xy","gloss",.002))
+W["diffuser"]=sheet(lambda u,v:np.stack([-1.60-(.60-.10*(np.abs(v)/.74)**3)*u,.112+.098*u**1.9,v],-1),np.linspace(0,1,14),np.linspace(-.64,.64,25),"black"); D=[]
+for z0 in (-.60,-.44,-.28,-.14,.14,.28,.44,.60): D.append(plate([(-1.70,.105),(-2.10,.108),(-2.195,.150),(-2.215,.232),(-2.0,.180)],z0-.0045,z0+.0045,"xy","gloss",.002))
 W["strakes"]=join(D)
 # --- tail: ducktail, plate, exhaust
-def tailsec(z_):
-    k=1-(abs(z_)/.70)**4*.55; return np.array([(-1.90,.872),(-2.0,.868+.020*k),(-2.075,.872+.034*k),(-2.112,.880+.040*k),(-2.118,.872+.036*k),(-2.08,.850+.02*k),(-2.05,.815),(-1.92,.82)])
-Z=np.linspace(-.64,.64,41); W["ducktail"]=loft([np.column_stack([tailsec(q)[:,0]+.10*(abs(q)/.7)**2.6,tailsec(q)[:,1]-.022*(abs(q)/.7)**2,np.full(8,q)]) for q in Z],"paint",ang=30)
+Z=np.linspace(-.60,.60,49); T_=[]      # the ducktail grows out of the lid instead of sitting on it
+for q in Z:
+    k=np.clip(1-(abs(q)/.60)**6,0,1)**.6; dx=.150*(abs(q)/.6)**2.6; xs=np.array([-1.84,-1.93,-2.01,-2.07])+dx; g=U.lift([(xx,q) for xx in xs],"top")[:,1]; e=g[3]+.046*k
+    T_.append(np.array([(xs[0],g[0]-.003,q),(xs[1],g[1]+.004*k,q),(xs[2],g[2]+.018*k,q),(xs[3],g[3]+.036*k,q),(xs[3]-.045,e-.002,q),(xs[3]-.052,e-.006*k,q),(xs[3]-.050,e-.013*k,q),(xs[3]-.03,g[3]-.004*k,q),(xs[3]-.012,g[3]-.022,q),(xs[1],g[1]-.02,q)]))
+W["ducktail"]=loft(T_,"paint",ang=42)
 ex=[]
-for q in (-.062,.062): ex.append(lathe([(.054,-2.05),(.056,-2.27),(.0555,-2.292),(.053,-2.295),(.0505,-2.29),(.050,-2.12),(0,-2.12)][::-1],(0,.352,q),"x","metal",48))
+for q in (-.062,.062): ex.append(lathe([(.054,-2.05),(.056,-2.27),(.0555,-2.292),(.053,-2.295),(.0505,-2.29),(.050,-2.12),(0,-2.12)][::-1],(.040,.300,q),"x","metal",48))
 W["tips"]=join(ex)
 # --- rear wing: main plane, flap, end plates, swan necks
 def foil(x0,y0,c,th,cam,n=22):
@@ -75,7 +77,7 @@ L=U.lift([(xx,.452+.02*np.clip((-xx-.55)/.4,0,1)) for xx in np.linspace(-.50,-.9
 def ramp(u,v):
     zz=.095+.225*v+.01*u; xx=1.835-.19*u; top=np.interp(xx,[1.2,1.4,1.68,1.835,1.93],[.815,.783,.720,.688,.652]); return np.stack([xx,top+.016*np.sin(np.clip(u*1.2,0,1)*np.pi)*(1-u)-.075*u**1.6,zz],-1)
 H["ramp"]=sheet(ramp,np.linspace(0,1,14),np.linspace(0,1,10),"carbonpaint")
-wl=U.cut(sd["nostril"]-.012,0,0,"black"); d=np.clip((1.84-wl.V[:,0])/.5,0,1); wl.V=wl.V-[0,1,0]*(.085+.03*np.sin(d*np.pi))[:,None]; H["nostrilwell"]=wl
+wl=U.cut(sd["nostril"]-.034,0,0,"black"); d=np.clip((1.84-wl.V[:,0])/.5,0,1); wl.V=wl.V-[0,1,0]*(.085+.03*np.sin(d*np.pi))[:,None]; H["nostrilwell"]=wl
 F_=[]
 for k,xx in enumerate((1.60,1.49,1.38)): F_.append(sheet(lambda u,v,xx=xx:np.stack([xx-.055*u,np.interp(xx,[1.38,1.6],[.785,.74])-.012-.065*u,.17+.05*(1.6-xx)/.2+(.19-.06*(1.6-xx)/.2)*v],-1),np.linspace(0,1,5),np.linspace(0,1,6),"gloss"))
 H["vanes"]=join(F_)
@@ -95,4 +97,12 @@ def letters(text,size,y0,mat,lift_=.0012,track=1.0):
     for p,q in zip(*best): k=p if p[0][0]<q[0][0] else q; n=np.array(k[1]); n=n if n[0]<0 else -n; V.append(np.array(k[0])+n*lift_); N.append(n)
     V,N=np.array(V),np.array(N); f=np.cross(V[Fc[0][1]]-V[Fc[0][0]],V[Fc[0][2]]-V[Fc[0][0]]); Fc=Fc if f@N[Fc[0][0]]>0 else Fc[:,::-1]; return Mesh(V,N,Fc,mat)
 bpy.context.view_layer.update()
-W["badge"]=letters("GT3 RS",.050,.612,"chrome",.0035,1.15); W["platetext"]=letters("BRYANT",.092,.508,"ink",.0085,1.05)
+W["script"]=letters("PORSCHE",.058,.699,"chrome",.002,1.75); W["badge"]=letters("GT3 RS",.040,.588,"chrome",.002,1.25); W["platetext"]=letters("BRYANT",.075,.452,"ink",-.0128,1.05)
+# a simple shield on the nose
+p0,n0=[np.array(q) for q in U.bvh.ray_cast((1.985,3,0),(0,-1,0))[:2]]; n0=n0 if n0[1]>0 else -n0; p0=P['hood'].V[np.argmin(np.linalg.norm(P['hood'].V*[1,0,1]-[1.985,0,0],axis=1))]*[1,1,0]+n0*.0045; fw=np.array([n0[1],-n0[0],0]); sd3=np.array([0,0,1.])
+def patch(pts,h,mat): q=np.asarray(pts,float); f=ear(q); T=np.vstack([p0+n0*h_+q[:,:1]*sd3-q[:,1:]*fw for h_ in (0,h)]); m=len(q); return auto(T,outward(T,np.vstack([f[:,::-1],f+m,quads(2,m,False,True)])),mat,30)
+sh=smooth([(-.023,.028),(0,.031),(.023,.028),(.024,0),(.017,-.018),(0,-.031),(-.017,-.018),(-.024,0)],corners=(0,2,5),n=40); G_=[patch(sh,.0035,"yellow")]
+for sx in (1,-1):
+    a=lambda L:[(u*sx,v) for u,v in L]
+    G_+=[patch(a([(.0025,y0),(.020,y0),(.020,y0+.0045),(.0025,y0+.0045)]),.0042,m_) for y0,m_ in ((.017,"redcover"),(.009,"black"))] if sx>0 else [patch(a([(.0025,y0),(.0145,y0),(.016,y0+.0045),(.0025,y0+.0045)]),.0042,m_) for y0,m_ in ((-.012,"redcover"),(-.004,"black"))]
+W["crest"]=join(G_)

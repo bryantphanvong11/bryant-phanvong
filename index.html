@@ -33,7 +33,7 @@
     <h1 id="title">Bryant’s world. <span>Go on, shake it.</span></h1>
     <p class="sr" id="place-say" aria-live="polite"></p>
     <p class="big" id="place">Renton, under Mount Rainier. I build websites and tools for businesses here.</p>
-    <div class="btns"><button class="btn" type="button" id="shake">Shake the globe</button></div>
+    <div class="btns"><button class="btn" type="button" id="shake">Shake the globe</button><button class="btn ghost" type="button" data-quick>60-second tour</button></div>
     <p class="try"><span class="mouse">Or grab it and shake it yourself. Every shake shows another part of my life.</span><span class="touch">Or tap it. Every shake shows another part of my life.</span></p>
   </div></div>
 </section>
@@ -50,7 +50,7 @@
     <div class="garage">
       <p class="kind">Porsche 911 GT3 RS</p>
       <div id="paints" role="group" aria-label="Paint colour"></div>
-      <div class="btns"><button class="btn" type="button" id="engine">Start the engine</button><button class="btn" type="button" id="apart">Take it apart</button></div>
+      <div class="btns"><button class="btn" type="button" id="engine">Start the engine</button><button class="btn" type="button" id="apart">Take it apart</button><button class="btn go" type="button" id="race" data-race>Drive it</button></div>
       <div id="teardown" hidden>
         <p id="layer-name" aria-live="polite"></p>
         <p id="layer-say"></p>
@@ -303,6 +303,53 @@
   </div></div>
 </section>
 </main>
+<div id="quick-bg" hidden></div>
+<div id="quick" role="dialog" aria-modal="true" aria-label="Everything in 60 seconds" hidden>
+  <div id="q-tour">
+    <div class="q-top"><div id="q-bar" aria-hidden="true"></div><div class="q-row"><span id="q-clock" aria-hidden="true">60s</span><button type="button" id="q-pause">Pause</button><button type="button" id="q-skip">Skip to the list</button><button type="button" data-close="" class="q-x">Close</button></div></div>
+    <div id="q-words" aria-live="polite"></div>
+  </div>
+  <div id="q-list" hidden>
+    <header>
+      <img src="assets/face.jpg" width="300" height="300" alt="">
+      <div>
+        <h2 id="q-name" tabindex="-1">Bryant Phanvong</h2>
+        <p class="big">Computer science at the University of Washington, class of 2030, and a Costco Scholar. I build AI that runs on local computers, and web tools for businesses around Renton. I’m looking for an internship.</p>
+        <div class="btns"><a class="btn" href="images/Bryant-Phanvong-Resume.pdf" target="_blank" rel="noopener">View résumé (PDF)</a><button class="btn" type="button" data-close="contact">Send me a message</button><a class="btn ghost" href="https://www.linkedin.com/in/bryant-phanvong-54662335a/" target="_blank" rel="noopener">LinkedIn</a><a class="btn ghost" href="https://github.com/bryantphanvong11" target="_blank" rel="noopener">GitHub</a></div>
+      </div>
+      <button type="button" data-close="" class="q-x">Close</button>
+    </header>
+    <h3>Everything I’ve built</h3>
+    <ul id="q-projects"></ul>
+    <div class="q-more">
+      <div><h3>Where I’ve worked</h3>
+        <dl><dt>SwatchJunkie Creative</dt><dd>Software development and automation intern, Jul to Sep 2026</dd><dt>Apple</dt><dd>Product specialist, Jul 2026 to present</dd><dt>Code Ninjas</dt><dd>Coding instructor, Apr 2023 to 2025</dd></dl></div>
+      <div><h3>What I work with</h3>
+        <p>Python, Java, JavaScript, C#, HTML and CSS. Playwright, pandas, BeautifulSoup, Git, Figma, Google Sheets API and GA4.</p></div>
+      <div><h3>Have another minute?</h3>
+        <p>My projects also stand around a race track.</p>
+        <div class="btns"><button class="btn go" type="button" data-race>Drive it</button><button class="btn" type="button" id="q-again">Play the tour again</button></div></div>
+    </div>
+  </div>
+</div>
+<dialog id="drive" aria-label="Drive the GT3 RS">
+  <canvas id="drive-view" tabindex="-1" aria-label="A race track at sunset with Mount Rainier ahead. Each arch over the road is one of Bryant’s projects."></canvas>
+  <p id="drive-wait" role="status"></p>
+  <div class="d-top">
+    <button type="button" id="drive-next">Drive me to the next stop</button>
+    <button type="button" id="drive-cam">Change view</button>
+    <button type="button" id="drive-sound" aria-pressed="false">Sound: off</button>
+    <button type="button" id="drive-reset">Back on the road</button>
+    <button type="button" id="drive-exit">Leave the track</button>
+  </div>
+  <div id="drive-card" aria-live="polite"></div>
+  <div class="d-map"><canvas id="drive-map" aria-hidden="true"></canvas><p id="drive-count"></p></div>
+  <div class="d-dash"><p id="drive-note" role="status"></p><p class="d-lap"><span id="drive-lap"></span><span id="drive-best"></span></p><p class="d-speed"><b id="drive-speed">0</b> mph<span>Gear <b id="drive-gear">1</b></span></p></div>
+  <div class="d-pads touch">
+    <div><button type="button" data-hold="turn:-1" aria-label="Steer left">&#9664;</button><button type="button" data-hold="turn:1" aria-label="Steer right">&#9654;</button></div>
+    <div><button type="button" data-hold="go:-1">Brake</button><button type="button" data-hold="go:1" class="gas">Gas</button></div>
+  </div>
+</dialog>
 <footer style="--bg:#0b0d14;--fg:#ffffff"><span>© 2026 Bryant Phanvong</span><a href="#home">Back to the globe</a></footer>
 </body>
 </html>

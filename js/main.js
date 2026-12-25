@@ -3,13 +3,15 @@ import { start } from "./blocks.js";
 import { PLACES } from "./scenes.js";
 import { BUILDS } from "./builds.js";
 import { attempt, describe, nameOf } from "./checker.js";
+import { PROJECTS } from "./projects.js";
+import { quick } from "./quick.js";
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, root = document.documentElement;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
 /* ---------- Chapters ---------- */
 const chapters = $$(".ch").map(el => ({ el, shape: el.dataset.shape, side: el.dataset.side, move: el.dataset.move, yaw: +el.dataset.yaw, pitch: +el.dataset.pitch, swing: +el.dataset.swing }));
-Object.assign(chapters.find(c => c.shape === "globe"), { sy: -0.04, syTall: 0.3, ahTall: 0.56 });
+Object.assign(chapters.find(c => c.shape === "globe"), { sy: -0.04, syTall: 0.36, ahTall: 0.5 });
 Object.assign(chapters.find(c => c.shape === "keyboard"), { aw: 0.54, syTall: 0.6, ahTall: 0.27 });
 Object.assign(chapters.find(c => c.shape === "jarvis"), { syTall: 0.56, ahTall: 0.3 });
 Object.assign(chapters.find(c => c.shape === "car"), { orbit: true, aw: 0.56, syTall: 0.56, ahTall: 0.25 });
@@ -58,7 +60,7 @@ function tap(shape, x, y) {
   if (shape !== "builds") return false;
   const l = world.nearest(world.get("builds").lots, x, y); if (l < 0) return false; openLot(Math.min(l, BUILDS.length), l); return true;
 }
-document.fonts.load("900 40px Rubik")
+const blocksReady = document.fonts.load("900 40px Rubik")
   .then(() => start({ canvas: $("#blocks"), chapters, calm, tap })).then(w => { world = w; world.get("globe").onshake = place; sums(); pick(0); flight(); w.wake(); })
   .catch(err => { console.info("Showing the page without 3D:", err.message); root.classList.add("flat"); });
 
@@ -105,7 +107,7 @@ const LAYERS = [
   ["Suspension", "Springs, dampers and double wishbones hold each wheel against the road."],
   ["Engine and gearbox", "A 4.0-liter flat-six behind the rear axle, with a throttle for every cylinder."],
   ["Cooling, fuel and chassis", "The radiator, tank and frame that everything else bolts onto."],
-  ["Every piece", "All 102 parts at once, from the wing down to the frame."],
+  ["Every piece", "All 103 parts at once, from the wing down to the frame."],
 ];
 let layer = 0;
 function strip(n) {
@@ -114,6 +116,21 @@ function strip(n) {
   $("#layer-name").textContent = layer ? `${layer} of ${LAYERS.length}: ${name}` : ""; $("#layer-say").textContent = say; $("#layer").value = layer; $("#layer").setAttribute("aria-valuetext", name || "Fully built"); $("#less").disabled = layer < 1; $("#more").disabled = layer >= LAYERS.length; tag.hidden = true;
 }
 $("#apart").addEventListener("click", () => strip(layer ? 0 : 1)); $("#more").addEventListener("click", () => strip(layer + 1)); $("#less").addEventListener("click", () => strip(layer - 1)); $("#layer").addEventListener("input", e => strip(+e.target.value));
+
+// the track is only downloaded when someone wants to drive
+async function race() {
+  world?.pause(true); root.classList.add("racing");
+  const back = () => { if (!root.classList.contains("touring")) world?.pause(false); root.classList.remove("racing"); };
+  try { const { open } = await import("./drive.js"); await open(PROJECTS.map(p => ({ ...p, ...colours(p.id) })), { paint: world ? world.get("car").paint : [0.23, 0.235, 0.25], calm, onclose: go => { back(); if (go) short.close(); if (go) document.getElementById(go).scrollIntoView({ behavior: "instant" }); } }); }
+  catch (e) { console.info("No track:", e.message); $("#drive").close?.(); back(); }
+}
+$$("[data-race]").forEach(b => b.addEventListener("click", race)); $("#drive-exit").addEventListener("click", () => $("#drive").close(""));
+
+/* ---------- The 60-second version ---------- */
+const colours = id => { const s = document.getElementById(id).style; return { bg: s.getPropertyValue("--bg").trim(), fg: s.getPropertyValue("--fg").trim() }; };
+const short = quick({ chapters, projects: PROJECTS, colours, calm, world: () => world });
+$$("[data-quick]").forEach(b => b.addEventListener("click", () => short.open()));
+if (location.hash === "#quick") blocksReady.then(() => short.open());
 
 // name the part you point at or tap
 function label(x, y) {

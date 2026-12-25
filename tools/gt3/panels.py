@@ -1,4 +1,8 @@
 from kern import *
+from scipy.spatial import cKDTree as KD
+def auto_(m,ang=50):
+    from prims import auto
+    q=auto(m.V,m.F,m.mat,ang); return q
 FX,RX=1.27,-1.187
 U=Skin(upper,520,330); B=Skin(front,120,240); Q=Skin(rear,110,240)
 x,y,z=U.V.T; side=(U.v>4.6); low=y-(.248+.03*x)          # painted down to the sill line
@@ -39,21 +43,22 @@ P["backlight"]=U.cut(sd["backlight"],.004,0,"glass").shift(-.004)
 P["window"]=U.cut(sd["dlo"],.010,0,"glass").shift(-.012)
 fx,fy,fz=B.V.T; qx,qy,qz=Q.V.T
 # rear bumper seam: everything behind the wheel and below it belongs to the bumper
-seam=np.interp(-x,[1.5,1.7,1.86,1.96,2.03,2.08,2.3],[.55,.56,.585,.60,.62,.64,.66]); behind=np.where((x<-1.30)&side,y-seam,9)
+seam=np.interp(-x,[1.5,1.7,1.86,1.96,2.03,2.08,2.3],[.608,.622,.638,.645,.648,.652,.66]); behind=np.where((x<-1.30)&side,y-seam,9)
 OUT["mouth"]=smooth([(-.5,.437),(-.25,.437),(0,.437),(.25,.437),(.45,.4355),(.60,.430),(.712,.418),(.733,.36),(.752,.25),(.775,.10),(-.5,.10)],corners=(0,6,9,10))
 OUT["blade"]=smooth([(1.55,.507),(1.705,.497),(1.745,.46),(1.80,.30),(1.852,.10),(1.55,.10)],corners=(0,2,4,5))
 sd["mouth"]=B.sd(OUT["mouth"],"front",(B.V[:,0]>1.9)|(B.V[:,2]<.8)); sd["blade"]=B.sd(OUT["blade"],"side",B.V[:,2]>.6)
 nosearch=-disc(B,FX,.35,.392); P["nose"]=B.cut(mx(nosearch,.185-fy,-sd["mouth"],-sd["blade"]),.0015,.03)
 P["blade"]=B.cut(mx(nosearch,.15-fy,sd["blade"]),.001,.03,"gloss").shift(.006)
-OUT["diffuser"]=smooth([(-.5,.40),(-.25,.40),(0,.40),(.2,.40),(.31,.396),(.40,.37),(.55,.335),(.72,.33),(.80,.29),(.82,.08),(-.5,.08)],corners=(0,9,10))
-OUT["outlet"]=smooth([(-1.735,.50),(-1.80,.515),(-1.865,.505),(-1.90,.30),(-1.885,.20),(-1.80,.17),(-1.775,.33)],corners=(0,2,5))
+OUT["diffuser"]=smooth([(-.5,.372),(.265,.372),(.285,.366),(.415,.292),(.435,.286),(.70,.272),(.735,.255),(.755,.215),(.765,.08),(-.5,.08)],corners=(0,1,2,3,4,5,7,8,9))
+OUT["outlet"]=smooth([(-1.735,.545),(-1.80,.562),(-1.872,.552),(-1.915,.32),(-1.895,.20),(-1.80,.17),(-1.775,.33)],corners=(0,2,5))
 sd["diffuser"]=Q.sd(OUT["diffuser"],"back",(Q.V[:,0]<-1.95)|(Q.V[:,2]<.8)); sd["outlet"]=Q.sd(OUT["outlet"],"side",Q.V[:,2]>.6)
-P["tail"]=Q.cut(mx(-disc(Q,RX,.367,.405),.2-qy,-sd["diffuser"],-sd["outlet"]),.0015,.03)
-bar=mx(np.abs(y-.722-.02*np.clip((-1.9-x)/.3,0,1))-.0155,x+1.86); below=mx(np.abs(y-.693)-.010,x+1.93)
+rec=Q.sd(smooth([(-.5,.566),(.186,.566),(.200,.552),(.188,.404),(.172,.390),(-.5,.390)],corners=(0,1,2,3,4,5)),"back",(Q.V[:,0]<-2)|(Q.V[:,2]<.7)); P["tail"]=Q.cut(mx(-disc(Q,RX,.367,.405),.2-qy,-sd["diffuser"],-sd["outlet"],-rec),.0015,.03); P["recess"]=Q.cut(rec-.003,0,0,"paint").shift(-.024)
+lampz=np.clip((np.abs(z)-.50)/.26,0,1); lampz=lampz*lampz*(3-2*lampz); barline=np.abs(y-.768-.022*np.clip(np.abs(z)/.8,0,1.1)**2)-(.0085+.0175*lampz); bar=mx(barline,x+1.665); below=mx(np.abs(y-.693)-.010,x+1.93)
 def Uc(f,*a,**k): return U.cut(mx(f,behind*-1),*a,**k)
 P["fender"]=U.cut(mx(ahead,-sd["hood"],-sd["lamp"],-sd["louver"],-sd["screen"]-.004,holes),.0015)
 P["quarter"]=Uc(mx(-ahead,-sd["door"],-sd["dlo"],-sd["screen"],-sd["backlight"],-sd["roof"],-sd["intake"],-sd["lid"],-bar,holes),.0015)
-P["taillight"]=U.cut(bar,.0012,.012,"red").shift(0)
+P["taillight"]=U.cut(bar+.005,0,.010,"red").shift(-.003); P["tailbox"]=U.cut(bar-.001,0,.020,"gloss").shift(-.0065)
+cells=mx(bar+.006,np.minimum(np.abs((np.abs(z)-.52)/.052%1-.5)*.052-.0016,np.abs(y-.768-.022*np.clip(np.abs(z)/.8,0,1.1)**2)-.0016),.53-np.abs(z)); P["tailcells"]=U.cut(cells,0,0,"gloss").shift(-.0022)
 P["lens"]=U.cut(sd["lamp"],.002,0,"clear").shift(.001)
 # black strips under every shut line so nothing shows through
 band=lambda f,w=.016:np.abs(f)-w
@@ -75,11 +80,10 @@ P["louvrewell"]=U.cut(mx(sd["louver"]-.01,-archF-.0),0,0,"black").shift(-.030)
 t=np.clip((-.62-x)/.28,0,1); w=U.cut(sd["intake"]-.006,0,0,"carbon"); d=np.clip((-.62-w.V[:,0])/.28,0,1); w.V=w.V-w.N*(.012+.075*d**1.3)[:,None]; w.V[:,0]+=0; P["duct"]=w
 P["ductrim"]=U.cut(mx(sd["intake"]-.0,-sd["intake"]-.010),0,.05,"paint").shift(-.0005)
 P["skirt"]=U.cut(mx(low+.001,.150-y,-disc(U,FX,.35,.40),-disc(U,RX,.367,.415),np.abs(x+.06)-.80),0,.02,"gloss").shift(-.012)
-P["lampbowl"]=U.cut(sd["lamp"]-.004,0,0,"bowl").shift(-.060); P["lampring"]=U.cut(mx(sd["lamp"]+.012,-sd["lamp"]-.018),0,.006,"chrome").shift(-.006); P["lampwall"]=U.cut(mx(sd["lamp"]-.002,-sd["lamp"]-.010),0,.055,"gloss").shift(-.006)
-gr=B.sd(smooth([(-.5,.362),(-.25,.362),(0,.362),(.2,.362),(.33,.361),(.385,.352),(.408,.328),(.418,.28),(.424,.235),(.405,.210),(.35,.205),(.2,.205),(0,.205),(-.25,.205),(-.5,.205)],corners=(0,14)),"front",B.V[:,0]>1.8); 
-from scipy.spatial import cKDTree as KD
+lb=U.cut(sd["lamp"]-.004,0,0,"bowl"); e=np.clip(-sd["lamp"][KD(U.V).query(lb.V)[1]]/.075,0,1); lb.V=lb.V-lb.N*(.012+.056*(e*(2-e)))[:,None]; lb=auto_(lb); P["lampbowl"]=lb; P["lampring"]=U.cut(mx(sd["lamp"]+.012,-sd["lamp"]-.018),0,.006,"chrome").shift(-.006); P["lampwall"]=U.cut(mx(sd["lamp"]-.002,-sd["lamp"]-.010),0,.055,"gloss").shift(-.006)
+gr=B.sd(smooth([(-.5,.362),(-.25,.362),(0,.362),(.2,.362),(.36,.361),(.418,.352),(.446,.328),(.462,.28),(.476,.235),(.460,.212),(.40,.205),(.2,.205),(0,.205),(-.25,.205),(-.5,.205)],corners=(0,14)),"front",B.V[:,0]>1.8); 
 def dish(f,mat):  # the mouth sinks in smoothly from its edge
-    m=B.cut(f,0,0,mat); k=KD(B.V).query(m.V)[1]; e=np.clip(-sd["mouth"][k],0,1); g=np.clip(gr[k],0,1); tt=np.clip(e/(e+g+1e-6),0,1); d=.008+.052*tt**.8*(3-2*tt**.8)*tt**.8; V=m.V-np.stack([d*1.0,0*d,0*d],-1); T=V[m.F]; n=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); N=np.zeros_like(V); [np.add.at(N,m.F[:,j],n) for j in range(3)]; N/=np.maximum(1e-12,np.linalg.norm(N,axis=1,keepdims=True)); c=np.abs(V[:,2])<1e-6; N[c,2]=0; m.V,m.N=V,N; return m
+    m=B.cut(f,0,0,mat); k=KD(B.V).query(m.V)[1]; e=np.clip(-sd["mouth"][k],0,1); g=np.clip(gr[k],0,1); tt=np.clip(e/(e+g+1e-6),0,1); S=lambda q:np.clip(q,0,1)**2*(3-2*np.clip(q,0,1)); yy,zz=m.V[:,1],np.abs(m.V[:,2]); edge=np.interp(yy,[.10,.25,.36,.418,.44],[.775,.752,.733,.712,.70]); d=.006+(.030+.095*S((edge-zz)/.30))*S((.4375-.02*np.clip((zz-.45)/.25,0,1)-yy)/.040)+(.016 if mat=="mesh" else 0); V=m.V-np.stack([d*1.0,0*d,0*d],-1); T=V[m.F]; n=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); N=np.zeros_like(V); [np.add.at(N,m.F[:,j],n) for j in range(3)]; N/=np.maximum(1e-12,np.linalg.norm(N,axis=1,keepdims=True)); c=np.abs(V[:,2])<1e-6; N[c,2]=0; m.V,m.N=V,N; return m
 P["mouth"]=dish(mx(sd["mouth"]-.002,.155-fy,-gr),"gloss"); P["grille"]=dish(mx(gr,.155-fy),"mesh")
 ring=dish(mx(gr-.010,-gr),"gloss"); ring.V=ring.V+[.006,0,0]; P["grilleframe"]=ring.hem(.012,.002)
 drl=B.sd(smooth([(.475,.424),(.60,.418),(.698,.409),(.707,.394),(.60,.397),(.485,.404)],corners=(0,2,3,5)),"front",B.V[:,0]>1.7); P["drl"]=B.cut(drl,.001,.012,"lamp").shift(-.012); P["drlbox"]=B.cut(drl-.010,0,.05,"gloss").shift(-.015)
@@ -87,8 +91,12 @@ P["diffback"]=Q.cut(mx(sd["diffuser"]-.01,.14-qy),0,0,"black").shift(-.05); P["o
 P["doorcard"]=U.cut(mx(sd["door"]+.02,-sd["dlo"],.30-y),0,0,"tan").shift(-.085)
 P["headliner"]=U.cut(np.minimum(sd["roof"],mx(-ahead,-sd["door"],-sd["dlo"],-sd["screen"],-sd["backlight"],.90-y,-1.4-x)),0,0,"cloth").shift(-.022)
 
-pl=Q.sd(rr:=np.array([(-.5,.60),(.182,.60),(.190,.592),(.190,.488),(.182,.480),(-.5,.480)]),"back",(Q.V[:,0]<-2)|(Q.V[:,2]<.7)); P["plate"]=Q.cut(pl,0,.006,"plate").shift(.007)
+pl=Q.sd(rr:=np.array([(-.5,.552),(.147,.552),(.154,.545),(.154,.411),(.147,.404),(-.5,.404)]),"back",(Q.V[:,0]<-2)|(Q.V[:,2]<.7)); P["plate"]=Q.cut(pl,0,.006,"plate").shift(-.014)
 vent=U.sd(smooth([(-1.572,-.45),(-1.572,.31),(-1.60,.34),(-1.735,.36),(-1.76,.33),(-1.765,-.45)],corners=(0,5)),"top",top)
 P["lid"]=U.cut(mx(sd["lid"],-vent),.0015); P["lidmesh"]=U.cut(vent-.006,0,0,"mesh").shift(-.022)
 sl=[U.cut(mx(vent,np.abs(x+q)-.008),0,.008,"gloss").shift(-.004) for q in (1.602,1.642,1.682,1.722)]; P["lidslats"]=join(sl)
 hr=U.sd(smooth([(-.180,.700),(-.225,.732),(-.33,.750),(-.415,.745),(-.425,.722),(-.36,.690),(-.25,.678)]),"side",side); P["door"]=U.cut(mx(sd["door"],-sd["dlo"],-hr,holes),.0015); hw=U.cut(hr-.004,0,0,"paint"); e=np.clip(-hr[KD(U.V).query(hw.V)[1]]/.03,0,1); hw.V=hw.V-hw.N*(.020*(e*e*(3-2*e)))[:,None]; P["handlecup"]=hw
+
+# the hood's raised spine, which runs back from between the outlets
+h=P["hood"]; w_=np.interp(h.V[:,0],[.90,1.10,1.285,1.40,1.62,1.825,1.95],[.52,.44,.335,.25,.15,.085,.07]); S=lambda q:np.clip(q,0,1)**2*(3-2*np.clip(q,0,1)); h.V=h.V+np.stack([0*w_,.017*S((w_+.016-np.abs(h.V[:,2]))/.036)*S((2.0-h.V[:,0])/.22)*S((h.V[:,0]-.90)/.16),0*w_],-1); P["hood"]=auto_(h,40)
+tow=B.sd(smooth([(.505+.021*np.cos(a),.478+.021*np.sin(a)) for a in np.linspace(0,2*np.pi,16,endpoint=False)]),"front",B.V[:,0]>1.7); P["tow"]=B.cut(mx(tow,-tow-.0022),0,0,"black").shift(.0006)

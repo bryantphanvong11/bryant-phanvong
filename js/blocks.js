@@ -45,7 +45,7 @@ export async function start({ canvas, chapters, calm, tap }) {
   const mouse = { x: 0, y: 0, on: false, sx: 0, sy: 0 }, blasts = [];
   const hand = { x: 0, y: 0, vx: 0, vy: 0, flips: 0, dir: 0 };
   const models = {}; let aim = null, model = null, solid = 0, rest = 0, picked = -1;   // the detailed models, which one is up, how much of it shows, how long its blocks have rested
-  let turn = 0, turnV = 0, tilt = 0, here = 0, grab = null, idle = 9, time = 0, prev = 0, raf = 0, first = true, stalled = false, lastView = { sx: 0, sy: 0 };
+  let film = null, turn = 0, turnV = 0, tilt = 0, here = 0, grab = null, idle = 9, time = 0, prev = 0, raf = 0, first = true, stalled = false, lastView = { sx: 0, sy: 0 };
 
   function resize() {
     const t = innerWidth / innerHeight < 0.9; W = canvas.clientWidth; H = canvas.clientHeight; tall = t;
@@ -53,13 +53,14 @@ export async function start({ canvas, chapters, calm, tap }) {
   }
   // Which two chapters are on screen, and how far the change between them has got
   function where() {
+    if (film) return film;
     let i = 0; while (i < chapters.length - 1 && chapters[i + 1].el.getBoundingClientRect().top < H * 0.98) i++;
     const r = chapters[i].el.getBoundingClientRect(), p = i ? clamp((H * 0.98 - r.top) / (H * 0.9)) : 1, q = j => { const b = chapters[j].el.getBoundingClientRect(); return clamp(-b.top / Math.max(1, b.height - H)); };
     return { a: Math.max(0, i - 1), b: i, p, qa: q(Math.max(0, i - 1)), qb: q(i) };
   }
   const FOV = 0.55, half = Math.tan(FOV / 2);
   function view(i, q) {
-    const c = chapters[i], s = shape(i), full = c.side === "full", aw = tall ? 0.9 : full ? 0.88 : c.aw ?? 0.5, ah = tall ? (c.ahTall ?? (c.side === "full" ? 0.5 : 0.36)) + (s.open || 0) * 0.13 : full ? 0.62 : 0.74, asp = W / H;
+    const c = film ? Object.assign(Object.create(chapters[i]), { side: "left", aw: 0.48, sy: undefined, syTall: 0.3, ahTall: 0.46 }) : chapters[i], s = shape(i), full = c.side === "full", aw = tall ? 0.9 : full ? 0.88 : c.aw ?? 0.5, ah = tall ? (c.ahTall ?? (c.side === "full" ? 0.5 : 0.36)) + (s.open || 0) * 0.13 : full ? 0.62 : 0.74, asp = W / H;
     return { dist: Math.max(s.h / (2 * half * ah), s.w / (2 * half * asp * aw)) + 2, yaw: (c.yaw ?? 0) + (q - 0.5) * (c.swing ?? 0.7), pitch: c.pitch ?? 0.3, sx: tall || full ? 0 : c.side === "left" ? 0.42 : -0.42, sy: c.sy !== undefined && !tall ? c.sy : tall ? (c.syTall ?? 0.42) - (s.open || 0) * 0.1 : 0 };
   }
   const m = new Float32Array(16);
@@ -122,7 +123,7 @@ export async function start({ canvas, chapters, calm, tap }) {
     const real = clamp(gap / 1000, 0.001, 0.15);   // slow machines still get the smooth car on time
     const smooth = Q ? models[Q.solid] : null; if (smooth !== model) { model = smooth; solid = 0; rest = Math.min(rest, 0); picked = -1; }
     if (blasts.length) rest = -1.6; rest = Q && still ? rest + real : Math.min(rest, 0); if (!Q || !still) rest = Math.min(0, rest);
-    const want = smooth && Q && (calm ? (Q === B ? p > 0.5 : p <= 0.5) : rest > 0.55) ? 1 : 0; solid = calm ? want : clamp(solid + (want ? real * 1.5 : -real * 4)); if (!Q) solid = 0;
+    const want = smooth && Q && (calm ? (Q === B ? p > 0.5 : p <= 0.5) : rest > (film ? 0.05 : 0.55)) ? 1 : 0; solid = calm ? want : clamp(solid + (want ? real * 1.5 : -real * 4)); if (!Q) solid = 0;
     blasts.length = 0; first = false;
     gl.bindBuffer(gl.ARRAY_BUFFER, blockBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const glass = front => { const { y, r, top, low } = G0.glass, d = v.dist, R0 = r * ease(globe) / Math.sqrt(1 - (r / d) ** 2); gl.useProgram(pane); gl.bindVertexArray(blockVao); gl.uniformMatrix4fv(G.vp, false, m); gl.uniform2f(G.shift, v.sx, v.sy); gl.uniform3f(G.mid, 0, y, 0); gl.uniform3f(G.ax, ...ax.r.map(a => a * R0)); gl.uniform3f(G.ay, ...ax.u.map(a => a * R0)); gl.uniform3f(G.top, ...top); gl.uniform3f(G.low, ...low); gl.uniform1f(G.front, front); gl.uniform1f(G.show, ease(clamp(globe * 1.6 - 0.6)));
@@ -147,7 +148,7 @@ export async function start({ canvas, chapters, calm, tap }) {
     if (dir && dir !== hand.dir) { hand.dir = dir; if (++hand.flips > 2) { hand.flips = 0; shapes.globe.shake(); } }
   });
   document.documentElement.addEventListener("pointerleave", () => { mouse.on = false; });
-  addEventListener("pointerdown", e => { if (free(e) && e.button === 0) { hand.flips = 0; hand.dir = 0; grab = { x: e.clientX, y: e.clientY, far: 0, touch: e.pointerType === "touch" }; if (!grab.touch) e.preventDefault(); } });
+  addEventListener("pointerdown", e => { if (!stalled && free(e) && e.button === 0) { hand.flips = 0; hand.dir = 0; grab = { x: e.clientX, y: e.clientY, far: 0, touch: e.pointerType === "touch" }; if (!grab.touch) e.preventDefault(); } });
   addEventListener("pointerup", e => { if (grab && grab.far < 8 && !tap?.(chapters[here].shape, e.clientX, e.clientY)) blast(e.clientX, e.clientY); grab = null; });
   addEventListener("pointercancel", () => { grab = null; });
   addEventListener("selectstart", e => { if (grab) e.preventDefault(); });
@@ -160,5 +161,8 @@ export async function start({ canvas, chapters, calm, tap }) {
   const nearest = (pts, x, y) => { let best = -1, far = Infinity; pts.forEach(([a, b, c], i) => { const cw = m[3] * a + m[7] * b + m[11] * c + m[15], d = Math.hypot(((m[0] * a + m[4] * b + m[8] * c) / cw + lastView.sx + 1) / 2 * W - x, (1 - ((m[1] * a + m[5] * b + m[9] * c) / cw + lastView.sy)) / 2 * H - y); if (d < far) { far = d; best = i; } }); return far < Math.min(W, H) * 0.14 ? best : -1; };
   resize();
   (async () => { for (const [name, view, file] of [["car", carView, "gt3"], ["keyboard", keyboardView, "keyboard"]]) try { models[name] = view(gl, build, await loadModel(file)); wake(); } catch (e) { console.info(`Keeping the block ${name}:`, e.message); } })();
-  return { blast, wake, nearest, partAt, get: k => shapes[k] ??= SHAPES[k]() };
+  const pause = on => { stalled = on; if (on) { cancelAnimationFrame(raf); raf = 0; } else { prev = performance.now(); wake(); } };
+  // the 60-second tour decides what to show instead of the scroll position
+  const play = f => { film = f && { ...film, ...f }; wake(); };
+  return { blast, wake, pause, play, nearest, partAt, get: k => shapes[k] ??= SHAPES[k]() };
 }
