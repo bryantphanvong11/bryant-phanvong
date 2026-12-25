@@ -1,12 +1,13 @@
 // Draws and moves the blocks: one instanced cube in plain WebGL2, no library.
 import { N, SHAPES, seeded } from "./shapes.js";
+import { carRenderer, loadCar } from "./gt3.js";
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
 const VS = `#version 300 es
 layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec3 at; layout(location=3) in vec3 size; layout(location=4) in vec3 col; layout(location=5) in float spin;
-uniform mat4 vp; uniform vec2 shift; out vec3 c; out vec3 q; out vec3 nn; flat out vec3 sz;
+uniform mat4 vp; uniform vec2 shift; uniform float keep; out vec3 c; out vec3 q; out vec3 nn; flat out vec3 sz;
 void main(){ float a=spin, s=sin(a), k=cos(a), s2=sin(a*.7), k2=cos(a*.7); mat3 r=mat3(k,0.,-s,0.,1.,0.,s,0.,k)*mat3(1.,0.,0.,0.,k2,s2,0.,-s2,k2);
   q=p; nn=n; sz=size; vec3 w=r*n; float l=.72+.28*w.y+.14*w.z-.1*w.x; c=col*l+vec3(.05)*max(0.,w.y+w.z*.6);
-  gl_Position=vp*vec4(at+r*(p*size),1.); gl_Position.xy+=shift*gl_Position.w; }`;
+  gl_Position=vp*vec4(at+r*(p*size*keep),1.); gl_Position.xy+=shift*gl_Position.w; }`;
 const FS = `#version 300 es
 precision mediump float; in vec3 c; in vec3 q; in vec3 nn; flat in vec3 sz; out vec4 o;
 void main(){ vec3 e=(.5-abs(q))*sz+abs(nn)*9.; float d=min(e.x,min(e.y,e.z))/min(sz.x,min(sz.y,sz.z)); o=vec4(c*mix(.84,1.,smoothstep(.02,.1,d)),1.); }`;
@@ -28,11 +29,12 @@ export async function start({ canvas, chapters, calm, tap }) {
   const build = (vs, fs) => { const p = gl.createProgram(); for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); }
     gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error("Shader failed: " + gl.getProgramInfoLog(p)); return p; };
   const prog = build(VS, FS), pane = build(GV, GF), G = Object.fromEntries(["vp", "shift", "mid", "ax", "ay", "top", "low", "front", "show"].map(k => [k, gl.getUniformLocation(pane, k)]));
-  gl.useProgram(prog); const uVP = gl.getUniformLocation(prog, "vp"), uShift = gl.getUniformLocation(prog, "shift");
+  gl.useProgram(prog); const uVP = gl.getUniformLocation(prog, "vp"), uShift = gl.getUniformLocation(prog, "shift"), uKeep = gl.getUniformLocation(prog, "keep");
+  const blockVao = gl.createVertexArray(); gl.bindVertexArray(blockVao);
   const cube = []; for (let a = 0; a < 3; a++) for (const s of [-1, 1]) { const u = (a + 1) % 3, v = (a + 2) % 3; for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { const p = [0, 0, 0], n = [0, 0, 0]; p[a] = s / 2; p[u] = i * s / 2; p[v] = j / 2; n[a] = s; cube.push(...p, ...n); } }
   const attr = (i, n, stride, off, div) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, stride, off); gl.vertexAttribDivisor(i, div); };
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cube), gl.STATIC_DRAW); attr(0, 3, 24, 0, 0); attr(1, 3, 24, 12, 0);
-  const data = new Float32Array(N * 10); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW); attr(2, 3, 40, 0, 1); attr(3, 3, 40, 12, 1); attr(4, 3, 40, 24, 1); attr(5, 1, 40, 36, 1);
+  const data = new Float32Array(N * 10), blockBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, blockBuf); gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW); attr(2, 3, 40, 0, 1); attr(3, 3, 40, 12, 1); attr(4, 3, 40, 24, 1); attr(5, 1, 40, 36, 1);
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
 
   const rnd = seeded(1234), R = Float32Array.from({ length: N * 3 }, () => rnd()), X = new Float32Array(N * 3), V = new Float32Array(N * 3), T = new Float32Array(3), loose = new Float32Array(N);
@@ -40,6 +42,7 @@ export async function start({ canvas, chapters, calm, tap }) {
   const shape = i => { const k = chapters[i].shape; return shapes[k] ??= SHAPES[k](); };
   const mouse = { x: 0, y: 0, on: false, sx: 0, sy: 0 }, blasts = [];
   const hand = { x: 0, y: 0, vx: 0, vy: 0, flips: 0, dir: 0 };
+  let aim = null, smooth = null, solid = 0, rest = 0, picked = -1;   // the smooth car, how much of it shows, how long its blocks have rested
   let turn = 0, turnV = 0, tilt = 0, here = 0, grab = null, idle = 9, time = 0, prev = 0, raf = 0, first = true, stalled = false, lastView = { sx: 0, sy: 0 };
 
   function resize() {
@@ -54,8 +57,8 @@ export async function start({ canvas, chapters, calm, tap }) {
   }
   const FOV = 0.55, half = Math.tan(FOV / 2);
   function view(i, q) {
-    const c = chapters[i], s = shape(i), full = c.side === "full", aw = tall ? 0.9 : full ? 0.88 : 0.5, ah = tall ? c.ahTall ?? (c.side === "full" ? 0.5 : 0.36) : full ? 0.62 : 0.74, asp = W / H;
-    return { dist: Math.max(s.h / (2 * half * ah), s.w / (2 * half * asp * aw)) + 2, yaw: (c.yaw ?? 0) + (q - 0.5) * (c.swing ?? 0.7), pitch: c.pitch ?? 0.3, sx: tall || full ? 0 : c.side === "left" ? 0.42 : -0.42, sy: c.sy !== undefined && !tall ? c.sy : tall ? c.syTall ?? 0.42 : 0 };
+    const c = chapters[i], s = shape(i), full = c.side === "full", aw = tall ? 0.9 : full ? 0.88 : 0.5, ah = tall ? (c.ahTall ?? (c.side === "full" ? 0.5 : 0.36)) + (s.open || 0) * 0.13 : full ? 0.62 : 0.74, asp = W / H;
+    return { dist: Math.max(s.h / (2 * half * ah), s.w / (2 * half * asp * aw)) + 2, yaw: (c.yaw ?? 0) + (q - 0.5) * (c.swing ?? 0.7), pitch: c.pitch ?? 0.3, sx: tall || full ? 0 : c.side === "left" ? 0.42 : -0.42, sy: c.sy !== undefined && !tall ? c.sy : tall ? (c.syTall ?? 0.42) - (s.open || 0) * 0.1 : 0 };
   }
   const m = new Float32Array(16);
   function camera(v) {
@@ -113,14 +116,19 @@ export async function start({ canvas, chapters, calm, tap }) {
       }
       data[o + 9] = calm ? 0 : (mid > 0.001 ? mid * (r1 - 0.5) * 9 : 0) + Math.min(3, Math.max(0, off - 0.05)) * (r2 - 0.5) * 3;
     }
+    const Q = B.solid ? B : A.solid ? A : null, still = Q === B ? p >= 0.97 : p <= 0.2;
+    const real = clamp(gap / 1000, 0.001, 0.15);   // slow machines still get the smooth car on time
+    if (blasts.length) rest = -1.6; rest = Q && still ? rest + real : Math.min(rest, 0); if (!Q || !still) rest = Math.min(0, rest);
+    const want = smooth && Q && (calm ? (Q === B ? p > 0.5 : p <= 0.5) : rest > 0.55) ? 1 : 0; solid = calm ? want : clamp(solid + (want ? real * 1.5 : -real * 4)); if (!Q) solid = 0;
     blasts.length = 0; first = false;
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    const glass = front => { const { y, r, top, low } = G0.glass, d = v.dist, R0 = r * ease(globe) / Math.sqrt(1 - (r / d) ** 2); gl.useProgram(pane); gl.uniformMatrix4fv(G.vp, false, m); gl.uniform2f(G.shift, v.sx, v.sy); gl.uniform3f(G.mid, 0, y, 0); gl.uniform3f(G.ax, ...ax.r.map(a => a * R0)); gl.uniform3f(G.ay, ...ax.u.map(a => a * R0)); gl.uniform3f(G.top, ...top); gl.uniform3f(G.low, ...low); gl.uniform1f(G.front, front); gl.uniform1f(G.show, ease(clamp(globe * 1.6 - 0.6)));
+    gl.bindBuffer(gl.ARRAY_BUFFER, blockBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const glass = front => { const { y, r, top, low } = G0.glass, d = v.dist, R0 = r * ease(globe) / Math.sqrt(1 - (r / d) ** 2); gl.useProgram(pane); gl.bindVertexArray(blockVao); gl.uniformMatrix4fv(G.vp, false, m); gl.uniform2f(G.shift, v.sx, v.sy); gl.uniform3f(G.mid, 0, y, 0); gl.uniform3f(G.ax, ...ax.r.map(a => a * R0)); gl.uniform3f(G.ay, ...ax.u.map(a => a * R0)); gl.uniform3f(G.top, ...top); gl.uniform3f(G.low, ...low); gl.uniform1f(G.front, front); gl.uniform1f(G.show, ease(clamp(globe * 1.6 - 0.6)));
       gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST); };
     if (globe > 0.01) glass(0);
-    gl.useProgram(prog); gl.uniformMatrix4fv(uVP, false, m); gl.uniform2f(uShift, v.sx, v.sy); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, N);
+    if (solid > 0) smooth.draw({ vp: m, shift: [v.sx, v.sy], eye: ax.f.map(a => a * v.dist), show: solid, apart: Q.open, paint: Q.shown, rev: Q.rev, spin: Q.spin, time, pick: Q.open > 0.6 ? picked : -1 });
+    if (solid < 1) { gl.useProgram(prog); gl.uniformMatrix4fv(uVP, false, m); gl.uniform2f(uShift, v.sx, v.sy); gl.bindVertexArray(blockVao); gl.uniform1f(uKeep, Math.min(1, (1 - solid) * 1.6)); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, N); }
     if (globe > 0.01) glass(1);
-    lastView = v;
+    lastView = v; aim = ax;
     if (!calm) wake();
   }
   const wake = () => { if (!raf && !stalled) raf = requestAnimationFrame(frame); };
@@ -142,8 +150,12 @@ export async function start({ canvas, chapters, calm, tap }) {
   addEventListener("selectstart", e => { if (grab) e.preventDefault(); });
   addEventListener("keydown", e => { if (e.target.closest?.("input,textarea") || e.metaKey || e.ctrlKey) return; const k = e.key === " " ? " " : e.key.toUpperCase(); if (shapes.keyboard) { shapes.keyboard.press(k); if (k.length === 1) idle = 0; wake(); } });
   const blast = (x = W / 2, y = H / 2, r = Math.min(W, H) * 0.32) => { if (!calm) { blasts.push({ x, y, r }); wake(); } };
+  // the car part under a spot on the screen, once it has been taken apart
+  const ray = (x, y) => { const a = (2 * x / W - 1 - lastView.sx) * half * W / H, b = (1 - 2 * y / H - lastView.sy) * half, d = aim.f.map((f, k) => -f + aim.r[k] * a + aim.u[k] * b), l = Math.hypot(...d); return d.map(v => v / l); };
+  const partAt = (x, y) => { const i = smooth && solid > 0.9 && shapes.car?.open > 0.6 ? smooth.pick(aim.f.map(a => a * lastView.dist), ray(x, y)) : -1; if (i !== picked) { picked = i; wake(); } return i < 0 ? "" : smooth.parts[i].name; };
   // which of these points in the scene is closest to a spot on the screen
   const nearest = (pts, x, y) => { let best = -1, far = Infinity; pts.forEach(([a, b, c], i) => { const cw = m[3] * a + m[7] * b + m[11] * c + m[15], d = Math.hypot(((m[0] * a + m[4] * b + m[8] * c) / cw + lastView.sx + 1) / 2 * W - x, (1 - ((m[1] * a + m[5] * b + m[9] * c) / cw + lastView.sy)) / 2 * H - y); if (d < far) { far = d; best = i; } }); return far < Math.min(W, H) * 0.14 ? best : -1; };
   resize();
-  return { blast, wake, nearest, get: k => shapes[k] ??= SHAPES[k]() };
+  loadCar().then(model => { smooth = carRenderer(gl, build, 2.45, model); wake(); }).catch(e => { console.info("Keeping the block car:", e.message); });
+  return { blast, wake, nearest, partAt, get: k => shapes[k] ??= SHAPES[k]() };
 }

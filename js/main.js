@@ -49,6 +49,7 @@ addEventListener("scroll", scrolled, { passive: true }); addEventListener("resiz
 /* ---------- The blocks ---------- */
 // a tap on the globe shakes it, a tap on a lot opens it, a tap anywhere else blows blocks up
 function tap(shape, x, y) {
+  if (shape === "car" && world.get("car").apart) { label(x, y); return true; }
   if (shape === "globe") { shake(); return true; }
   if (shape !== "builds") return false;
   const l = world.nearest(world.get("builds").lots, x, y); if (l < 0) return false; openLot(Math.min(l, BUILDS.length), l); return true;
@@ -58,7 +59,19 @@ document.fonts.load("900 40px Rubik")
   .catch(err => { console.info("Showing the page without 3D:", err.message); root.classList.add("flat"); });
 
 /* ---------- Snow globe ---------- */
-function place(i) { $("#home").style.setProperty("--bg", PLACES[i].bg); $("#place").textContent = PLACES[i].say; }
+// the headline drops out letter by letter and the next one lands in its place
+let writing = 0;
+function write(el, lines, unit) {
+  const row = text => { const r = document.createElement("span"); r.className = "row"; r.setAttribute("aria-hidden", "true"); let n = 0;
+    text.split(" ").forEach((w, k) => { if (k) r.append(" "); const b = document.createElement("span"); b.className = "word"; for (const c of unit === "letter" ? w : [w]) { const s = document.createElement("i"); s.textContent = c; s.style.setProperty("--i", n++); b.append(s); } r.append(b); }); return r; };
+  const now = lines.map(row); if (calm || !el.querySelector(".row")) return el.replaceChildren(...now);
+  el.querySelectorAll(".row").forEach(r => { r.classList.add("out"); }); const turn = writing;
+  setTimeout(() => { if (turn !== writing) return; now.forEach(r => r.classList.add("land")); el.replaceChildren(...now); }, 420);
+}
+function place(i) {
+  const { bg, head, say } = PLACES[i]; writing++; $("#home").style.setProperty("--bg", bg);
+  $("#title").setAttribute("aria-label", head.join(" ")); write($("#title"), head, "letter"); write($("#place"), [say], "word"); $("#place-say").textContent = `${head.join(" ")} ${say}`;
+}
 let spot = 0;
 const shake = () => { if (world) { world.get("globe").shake(); world.wake(); } else place(spot = (spot + 1) % PLACES.length); };
 $("#shake").addEventListener("click", shake); place(0);
@@ -76,8 +89,18 @@ PAINTS.forEach(([name, hex], i) => {
   const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", name + " paint"); b.setAttribute("aria-pressed", !i); b.style.setProperty("--paint", "#" + hex.toString(16));
   b.addEventListener("click", () => { [...$("#paints").children].forEach(o => o.setAttribute("aria-pressed", o === b)); garage(c => { c.paint = [(hex >> 16) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255]; }); }); $("#paints").append(b);
 });
-for (const [id, key, on, off] of [["#engine", "engine", "Stop the engine", "Start the engine"], ["#apart", "apart", "Put it back together", "Take it apart"]])
-  $(id).addEventListener("click", e => garage(c => { c[key] = !c[key]; e.target.textContent = c[key] ? on : off; }));
+for (const [id, key, on, off] of [["#engine", "engine", "Stop the engine", "Start the engine"], ["#apart", "apart", "Rebuild it", "Take it apart"]])
+  $(id).addEventListener("click", e => garage(c => { c[key] = !c[key]; e.target.textContent = c[key] ? on : off; tag.hidden = true; $("#parts-hint").hidden = !world.get("car").apart; $("#about").classList.toggle("open", world.get("car").apart); }));
+
+// name the part you point at or tap
+const tag = $("#part");
+function label(x, y) {
+  const name = world?.get("car").apart && at === 1 ? world.partAt(x, y) : ""; tag.hidden = !name; if (!name) return;
+  if (tag.textContent !== name) tag.textContent = name; tag.style.transform = `translate(${clamp(x + 16, 8, innerWidth - tag.offsetWidth - 8)}px,${Math.max(64, y - 46)}px)`;
+}
+let looking = 0;
+addEventListener("pointermove", e => { if (e.pointerType === "touch" || at !== 1 || e.buttons || !world?.get("car").apart) return; const off = e.target.closest(".copy,.bar"); cancelAnimationFrame(looking); looking = requestAnimationFrame(() => label(off ? -9999 : e.clientX, e.clientY)); });
+addEventListener("scroll", () => { tag.hidden = true; }, { passive: true });
 
 /* ---------- Building site ---------- */
 function openLot(i, lot = i) {

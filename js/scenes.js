@@ -1,7 +1,10 @@
 // The four big scenes: a snow globe, a 911 GT3 RS, the building site and the launch.
 import { N, TAU, INK, WHITE, RED, BLUE, YELLOW, GREEN, SKY, PINK, ORANGE, seeded, rgb, pack, vox, line, word, sm, lerp } from "./kit.js";
 import { BUILDS } from "./builds.js";
-const curve = (pts, x) => { if (x <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [a, u] = pts[i - 1], [b, v] = pts[i], t = (x - a) / (b - a); return lerp(u, v, t * t * (3 - 2 * t) * 0.5 + t * 0.5); } return pts[pts.length - 1][1]; };
+// a smooth line through a list of points
+export const curve = (p, x) => { const n = p.length - 1; if (x <= p[0][0]) return p[0][1]; if (x >= p[n][0]) return p[n][1]; let i = 0; while (x > p[i + 1][0]) i++;
+  const slope = k => { const a = p[Math.max(0, k - 1)], b = p[k], c = p[Math.min(n, k + 1)]; if (a === b || b === c) return (c[1] - a[1]) / (c[0] - a[0]); const l = (b[1] - a[1]) / (b[0] - a[0]), r = (c[1] - b[1]) / (c[0] - b[0]); return l * r <= 0 ? 0 : 2 * l * r / (l + r); };
+  const h = p[i + 1][0] - p[i][0], t = (x - p[i][0]) / h, u = t * t, v = u * t; return (2 * v - 3 * u + 1) * p[i][1] + (v - 2 * u + t) * h * slope(i) + (3 * u - 2 * v) * p[i + 1][1] + (v - u) * h * slope(i + 1); };
 const tint = (h, k) => rgb(h).map(v => Math.min(1, v * k));
 const box = (x, y, z, w, h, d, c, st = 0.16) => { const out = [], a = Math.max(1, Math.round(w / st)), b = Math.max(1, Math.round(h / st)), e = Math.max(1, Math.round(d / st)), s = [w / a, h / b, d / e];
   for (let i = 0; i < a; i++) for (let j = 0; j < b; j++) for (let k = 0; k < e; k++) if (!i || !j || !k || i === a - 1 || j === b - 1 || k === e - 1) { const col = typeof c === "function" ? c(i, j, k, a, b, e) : c; if (col != null) out.push([x - w / 2 + (i + 0.5) * s[0], y + (j + 0.5) * s[1], z - d / 2 + (k + 0.5) * s[2], s.map(v => v * 0.96), col]); }
@@ -70,10 +73,10 @@ function camera() {
   return { out, flake: [WHITE, YELLOW], move(i, b, t, P, j, S) { if (i >= lamp && i < lampEnd) { const f = Math.max(0, 1 - ((t * 0.45) % 1) * 9); S[j] = b[3][0] * (1 + f * 1.6); S[j + 1] = b[3][1] * (1 + f * 1.6); S[j + 2] = b[3][2] + f * 0.6; } } };
 }
 export const PLACES = [
-  { say: "Renton, under Mount Rainier. I build websites and tools for businesses here.", bg: "#14506b", sky: [0x2c5f9e, 0xffc49a] },
-  { say: "University of Washington. I’m a Costco Scholar at the Paul G. Allen School, class of 2030.", bg: "#4b2e83", sky: [0x7fc4ff, 0xffe6f0] },
-  { say: "My desk. A 70-billion-parameter AI model runs on the Mac Studio.", bg: "#161a2b", sky: [0x141a45, 0x4a3fa8] },
-  { say: "Off the clock: cars, home projects and photography.", bg: "#a3271c", sky: [0xff9a4a, 0xffdf8f] },
+  { head: ["Bryant’s world.", "Go on, shake it."], say: "Renton, under Mount Rainier. I build websites and tools for businesses here.", bg: "#14506b", sky: [0x2c5f9e, 0xffc49a] },
+  { head: ["Go Huskies.", "Class of 2030."], say: "University of Washington. I’m a Costco Scholar at the Paul G. Allen School, class of 2030.", bg: "#4b2e83", sky: [0x7fc4ff, 0xffe6f0] },
+  { head: ["My desk.", "Home of my AI."], say: "A 70-billion-parameter AI model runs on the Mac Studio.", bg: "#161a2b", sky: [0x141a45, 0x4a3fa8] },
+  { head: ["Off the clock.", "Camera in hand."], say: "When I’m not at a keyboard, it’s cars, home projects and photography.", bg: "#a3271c", sky: [0xff9a4a, 0xffdf8f] },
 ];
 export function globe() {
   const base = [], FL = 460, rnd = seeded(404), R = Float32Array.from({ length: N * 4 }, () => rnd());
@@ -101,13 +104,14 @@ export function globe() {
   return o;
 }
 
+export const HOOD = [[-2.3, 0.67], [-2.2, 0.755], [-1.9, 0.835], [-1.5, 0.895], [-1.1, 0.91], [0.7, 0.9], [0.9, 0.87], [1.25, 0.8], [1.6, 0.715], [1.95, 0.61], [2.15, 0.52], [2.28, 0.42]];
+export const SIDE = [[-2.3, 0.67], [-2.15, 0.79], [-1.8, 0.915], [-1.25, 0.985], [-0.65, 0.925], [0, 0.875], [0.6, 0.875], [1, 0.905], [1.35, 0.91], [1.65, 0.855], [1.95, 0.71], [2.15, 0.55], [2.28, 0.42]];
+export const ROOF = [[-2, 0.8], [-1.6, 1], [-1.2, 1.15], [-0.8, 1.255], [-0.4, 1.31], [-0.1, 1.322], [0.12, 1.29], [0.35, 1.195], [0.92, 0.84]];
+export const HALF = [[-2.3, 0.74], [-2.15, 0.85], [-1.8, 0.93], [-1.2, 0.955], [-0.65, 0.91], [0, 0.865], [0.6, 0.87], [1, 0.915], [1.3, 0.925], [1.7, 0.9], [2, 0.8], [2.18, 0.62], [2.28, 0.42]];
+
 /* ---------- 911 GT3 RS, in metres: 4.57 long, 1.90 wide, 2.46 between the axles ---------- */
 export function car() {
   const U = 2.45, st = 0.05, FX = 1.27, RX = -1.19, GLASS = 0x1a2233, CARBON = 0x1b1e29, out = [], meta = [];
-  const HOOD = [[-2.3, 0.7], [-2.2, 0.8], [-1.9, 0.89], [-1.5, 0.96], [-1.1, 0.97], [0.7, 0.92], [0.85, 0.9], [1.2, 0.82], [1.6, 0.73], [1.95, 0.63], [2.15, 0.54], [2.28, 0.42]];
-  const SIDE = [[-2.3, 0.7], [-2.15, 0.82], [-1.8, 0.93], [-1.2, 1], [-0.65, 0.93], [0, 0.87], [0.6, 0.87], [1, 0.9], [1.3, 0.91], [1.65, 0.85], [1.95, 0.7], [2.15, 0.55], [2.28, 0.42]];
-  const ROOF = [[-1.95, 0.8], [-1.6, 0.97], [-1.2, 1.12], [-0.8, 1.235], [-0.45, 1.295], [-0.15, 1.31], [0.1, 1.285], [0.3, 1.2], [0.88, 0.86]];
-  const HALF = [[-2.3, 0.74], [-2.15, 0.85], [-1.8, 0.93], [-1.2, 0.955], [-0.65, 0.91], [0, 0.865], [0.6, 0.87], [1, 0.915], [1.3, 0.925], [1.7, 0.9], [2, 0.8], [2.18, 0.62], [2.28, 0.42]];
   const body = (x, z) => { const w = curve(HALF, x), t = z / w; return lerp(curve(HOOD, x), curve(SIDE, x), sm(0.42, 0.72, z)) - Math.pow(Math.min(1, t), 9) * 0.13; };
   const cabin = (x, z) => z >= 0.76 || x > 0.88 || x < -1.95 ? 0 : 0.8 + (curve(ROOF, x) - 0.8) * Math.pow(1 - Math.pow(z / 0.76, 3), 0.55);
   const H = (x, z) => Math.max(body(x, z), cabin(x, z));
@@ -156,10 +160,11 @@ export function car() {
   inside(-1.55, 0.36, 0, 0.62, 0.26, 0.5, 0xb9c0cc, 0.07); for (const s of [1, -1]) for (let k = 0; k < 3; k++) inside(-1.35 - k * 0.2, 0.4, s * 0.36, 0.15, 0.16, 0.24, k % 2 ? 0x8d94a6 : RED, 0.06); inside(-1.55, 0.63, 0, 0.5, 0.1, 0.24, RED, 0.07);
   const free = Math.max(40, Math.min(150, N - out.length)); if (out.length + free > N) { console.info("car blocks", out.length); }
   const n0 = Math.min(out.length, N - free); for (let i = 0; i < free; i++) out.splice(n0 + i, 1, [-2.4 * U, -0.28 * U, 0, 0.1, 0x9aa3b8]), meta.splice(n0 + i, 1, { part: "puff" });
-  const o = pack(out.slice(0, N), 12.4, 6.4, { paint: rgb(0x6cc71e), engine: false, apart: false, push: 0.3, used: n0 }), P0 = o.P.slice(), paint = [...o.paint]; let apart = 0, rev = 0, spin = 0;
+  const o = pack(out.slice(0, N), 12.4, 6.4, { paint: rgb(0x6cc71e), engine: false, apart: false, push: 0.3, used: n0, solid: 1, unit: U, open: 0, rev: 0, spin: 0, shown: rgb(0x6cc71e) }), P0 = o.P.slice(), paint = [...o.paint]; let apart = 0, rev = 0, spin = 0;
   o.tick = (t, q, dt, idle, still) => {
     const g = still ? 1 : Math.min(1, dt * 5); apart += ((o.apart ? 1 : 0) - apart) * (still ? 1 : Math.min(1, dt * 3)); rev += ((o.engine ? 1 : 0) - rev) * g; spin -= dt * rev * 17; for (let k = 0; k < 3; k++) paint[k] += (o.paint[k] - paint[k]) * g;
-    o.w = 12.4 + apart * 6; o.h = 6.4 + apart * 3;
+    o.open = apart; o.w = 12.4 + apart * 6.4; o.h = 6.4 + apart * 5;
+    o.rev = rev; o.spin = spin; o.shown = paint;
     const ink = paint[0] * 0.3 + paint[1] * 0.59 + paint[2] * 0.11 > 0.45 ? 0.08 : 1, hum = Math.sin(t * 70) * 0.012 * rev, wing = 0.5 + Math.sin(t * 1.1) * 0.5;
     for (let i = 0; i < o.n; i++) { const m = meta[i], j = i * 3;
       if (m.part === "puff") { const u = i - n0, p = (t * 1.1 + u / free) % 1; o.P[j] = (-2.42 - p * 1.1) * U; o.P[j + 1] = (-0.28 + p * p * 0.3 + Math.sin(u * 7) * 0.12 * p) * U; o.P[j + 2] = ((u % 2 ? 0.09 : -0.09) + Math.sin(u * 13) * 0.2 * p) * U; o.S[j] = o.S[j + 1] = o.S[j + 2] = rev * Math.sin(p * Math.PI) * 0.26; continue; }

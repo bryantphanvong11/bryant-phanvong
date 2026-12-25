@@ -25,12 +25,14 @@
   <i id="done" aria-hidden="true"></i>
 </header>
 <canvas id="blocks" aria-hidden="true"></canvas>
+<div id="part" hidden></div>
 <nav class="index" aria-label="Jump to a section"></nav>
 <main>
 <section class="ch left" id="home" data-shape="globe" data-side="left" data-move="burst" data-yaw="0.12" data-pitch="0.13" data-swing="0.9" data-label="Start" style="--bg:#14506b;--fg:#ffffff">
   <div class="hold"><div class="copy">
-    <h1>Bryant’s world. <span>Go on, shake it.</span></h1>
-    <p class="big" id="place" aria-live="polite">Renton, under Mount Rainier. I build websites and tools for businesses here.</p>
+    <h1 id="title">Bryant’s world. <span>Go on, shake it.</span></h1>
+    <p class="sr" id="place-say" aria-live="polite"></p>
+    <p class="big" id="place">Renton, under Mount Rainier. I build websites and tools for businesses here.</p>
     <div class="btns"><button class="btn" type="button" id="shake">Shake the globe</button></div>
     <p class="try"><span class="mouse">Or grab it and shake it yourself. Every shake shows another part of my life.</span><span class="touch">Or tap it. Every shake shows another part of my life.</span></p>
   </div></div>
@@ -49,6 +51,7 @@
       <p class="kind">Porsche 911 GT3 RS</p>
       <div id="paints" role="group" aria-label="Paint colour"></div>
       <div class="btns"><button class="btn" type="button" id="engine">Start the engine</button><button class="btn" type="button" id="apart">Take it apart</button></div>
+      <p class="try" id="parts-hint" hidden><span class="mouse">Point at any part to see what it is.</span><span class="touch">Tap any part to see what it is.</span></p>
     </div>
   </div></div>
 </section>
