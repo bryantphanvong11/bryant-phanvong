@@ -145,6 +145,7 @@ footer a{padding:6px 0}
 .index span{position:absolute;right:36px;padding:6px 12px;border-radius:6px;background:#0b0d14;color:#fff;font-weight:600;white-space:nowrap;opacity:0;visibility:hidden;transform:translateX(10px);transition:.2s}
 .index a:hover span,.index a:focus-visible span{opacity:1;visibility:visible;transform:none}
 
+@media (max-width:1040px){.index{display:none}}
 @media (max-aspect-ratio:9/10),(max-width:760px){
   .index{display:none}
   .me span{display:none}
