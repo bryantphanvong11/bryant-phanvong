@@ -6,229 +6,202 @@
 <title>Bryant Phanvong</title>
 <meta name="description" content="Bryant Phanvong studies computer science at the University of Washington’s Allen School and builds AI that runs on local hardware, plus web tools for Renton businesses.">
 <meta property="og:title" content="Bryant Phanvong">
-<meta property="og:description" content="I build AI that runs close to home. Drag the sun down.">
-<meta property="og:image" content="https://bryantphanvong11.github.io/bryant-phanvong/assets/dusk-wide.jpg">
+<meta property="og:description" content="A portfolio made of 10,187 blocks. Scroll and they rebuild themselves.">
+<meta property="og:image" content="https://bryantphanvong11.github.io/bryant-phanvong/assets/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://bryantphanvong11.github.io/bryant-phanvong/">
-<meta name="theme-color" content="#d6d8e4">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23221c28'/%3E%3Cpath d='M23 5C6 8 6 15 13 19s10 5 13 13' fill='none' stroke='%23e3b021' stroke-width='5'/%3E%3C/svg%3E">
-<link rel="preload" href="assets/damion.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#0b0d14">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 10l12-6 12 6-12 6z' fill='%23ff7a6b'/%3E%3Cpath d='M4 10l12 6v13L4 23z' fill='%23ff3b2f'/%3E%3Cpath d='M28 10l-12 6v13l12-6z' fill='%23c4190f'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/rubik.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script>document.documentElement.className="js"</script>
+<script type="module" src="js/main.js"></script>
 </head>
 <body>
 <a class="skip" href="#about">Skip to content</a>
-
-<header class="nav">
-  <a class="mark" href="#home" aria-label="Bryant Phanvong, back to top">Bryant</a>
-  <nav aria-label="Main">
-    <a href="#about">About</a>
-    <a href="#block">Work</a>
-    <a href="#road">Future</a>
-    <a href="#contact">Contact</a>
-  </nav>
-  <button class="flip" type="button" aria-pressed="false"><i aria-hidden="true"></i><span>Night</span></button>
+<header class="bar">
+  <a class="me" href="#home">Bryant<span> Phanvong</span></a>
+  <nav aria-label="Main"><a href="#about">About</a><a href="#work">Work</a><a href="#future">Future</a><a href="#contact">Contact</a></nav>
+  <i id="done" aria-hidden="true"></i>
 </header>
-
+<canvas id="blocks" aria-hidden="true"></canvas>
+<nav class="index" aria-label="Jump to a section"></nav>
 <main>
-<section id="home" class="hero">
-  <div class="scene" id="scene">
-    <picture>
-      <source media="(max-aspect-ratio: 1/1)" srcset="assets/dusk-tall.jpg">
-      <img src="assets/dusk-wide.jpg" alt="A white Lexus parked outside a sushi restaurant at dusk" fetchpriority="high">
-    </picture>
-    <canvas id="light" aria-hidden="true"></canvas>
-  </div>
-
-  <div class="hero-top">
-    <h1>Bryant <span>Phanvong</span></h1>
-    <p>I study computer science at UW and build AI that runs close to home, starting with the Mac on my desk.</p>
-  </div>
-
-  <div class="dial">
-    <label for="time">Drag the sun down</label>
-    <input id="time" type="range" min="0" max="1000" value="0" aria-valuetext="Dusk">
-    <div class="dial-ends"><span>Dusk</span><button id="flash" type="button">Flash the headlights</button><span>8:25 PM</span></div>
-  </div>
+<section class="ch  full" id="home" data-shape="name" data-side="full" data-move="burst" data-yaw="0" data-pitch="0.06" data-swing="0.5" data-label="Start" style="--bg:#ffffff;--fg:#0b0d14">
+  <div class="hold"><div class="copy">
+    <h1>Bryant Phanvong</h1>
+    <p class="big">I study computer science at UW and build AI that runs close to home.</p>
+    <p class="try"><span class="mouse">Push the letters around, or click to blow them up.</span><span class="touch">Tap the letters to blow them up.</span></p>
+  </div></div>
 </section>
-
-<section id="about" class="about wrap">
-  <figure class="tilt">
-    <img src="assets/portrait.jpg" width="1080" height="1200" loading="lazy" alt="Bryant in a dark suit and glasses, standing on a lakeside pier">
-  </figure>
-  <div class="about-copy">
+<section class="ch  right" id="about" data-shape="portrait" data-side="right" data-move="swirl" data-yaw="0" data-pitch="0.04" data-swing="0.9" data-label="About" style="--bg:#e9edf5;--fg:#0b0d14">
+  <div class="hold"><div class="copy">
     <h2 id="hello" aria-live="polite">Hi, I’m Bryant.</h2>
-    <div class="langs" role="group" aria-label="Greeting language">
+    <div class="chips" role="group" aria-label="Greeting language">
       <button type="button" aria-pressed="true" data-lang="en" data-say="Hi, I’m Bryant.">English</button>
-      <button type="button" aria-pressed="false" data-lang="vi" data-say="Xin chào, mình là Bryant.">Tiếng Việt</button>
-      <button type="button" aria-pressed="false" data-lang="yue-Hant" data-say="你好，我係 Bryant。">廣東話</button>
+      <button type="button" aria-pressed="false" data-lang="vi" data-say="Xin chào, mình là Bryant." class="sys">Tiếng Việt</button>
+      <button type="button" aria-pressed="false" data-lang="yue-Hant" data-say="你好，我係 Bryant。" class="sys">廣東話</button>
     </div>
-    <p class="lead">I’m a computer science major at the University of Washington’s Allen School and a Costco Scholar. I want small businesses to have AI that’s cheap, private and runs on a computer they own.</p>
-    <p>I test that on myself first. There’s a 70-billion-parameter model running on the Mac Studio on my desk, and I’ve built websites and tools for restaurants near my house. I’ve also put more than 80 volunteer hours into AI development for a nonprofit.</p>
-    <p>Away from a keyboard, it’s cars, home projects and photography.</p>
-  </div>
+    <p class="big">I’m a Costco Scholar at the Paul G. Allen School. I want small businesses to have AI that’s cheap, private and runs on a computer they own.</p>
+    <p>I test that on myself first, with a 70-billion-parameter model on the Mac Studio on my desk. I’ve also put more than 80 volunteer hours into AI development for a nonprofit. Away from a keyboard, it’s cars, home projects and photography.</p>
+  </div></div>
 </section>
-
-<section id="block" class="block" aria-labelledby="block-title">
-  <canvas id="city" aria-hidden="true"></canvas>
-  <div class="tags" aria-hidden="true"></div>
-  <div class="block-head">
-    <h2 id="block-title">Every project gets a building</h2>
-    <p>Pick one and I’ll drive you there. <span class="cue">Drag to look around.</span></p>
-  </div>
-  <div class="plot" id="plot" hidden>
-    <p class="plot-kind" id="plot-kind"></p>
-    <h3 id="plot-name" tabindex="-1"></h3>
-    <p id="plot-text"></p>
-    <p class="plot-try" id="plot-try"></p>
-    <div class="plot-btns" id="plot-btns"></div>
-    <div class="plot-nav">
-      <button type="button" id="plot-prev">Previous</button>
-      <button type="button" id="plot-next">Next</button>
-      <button type="button" id="plot-all">Whole block</button>
-    </div>
-  </div>
-  <div class="lots" role="group" aria-label="Choose a project"></div>
+<section class="ch  full" id="pages" data-shape="pages" data-side="full" data-move="sweep" data-yaw="0" data-pitch="0.62" data-swing="0.35" data-label="10,187 pages" style="--bg:#1434cc;--fg:#ffffff">
+  <div class="hold"><div class="copy">
+    <h2>One block for every page I mapped</h2>
+    <p class="big">At SwatchJunkie Creative I built a crawler that found 10,187 pages on the Washington State Attorney General’s website. This whole site is made from that many blocks.</p>
+    <div class="chips" id="sorts" role="group" aria-label="Sort the blocks"></div>
+    <p class="say" id="pages-say" aria-live="polite"></p>
+    <div class="btns"><a class="btn" href="https://github.com/bryantphanvong11/web-content-audit-crawler" target="_blank" rel="noopener">See the crawler’s code</a></div>
+  </div></div>
 </section>
-
-<section id="pages" class="pages">
-  <div class="wrap">
-    <div class="pages-head">
-      <h2>I mapped 10,187 pages of a state government website</h2>
-      <p>As an intern at SwatchJunkie Creative, I built a Python crawler for the Washington State Attorney General’s Office, so their team could plan a redesign knowing what they had. <a href="https://github.com/bryantphanvong11/web-content-audit-crawler" target="_blank" rel="noopener">See the code</a></p>
-    </div>
-    <div class="sorts" role="group" aria-label="Sort the lights"></div>
-    <canvas id="lights" role="img" aria-label="A field of lights, one for each page found"></canvas>
-    <p class="pages-say" id="pages-say" aria-live="polite"></p>
-  </div>
+<section class="ch  left" id="work" data-shape="keyboard" data-side="left" data-move="rain" data-yaw="-0.35" data-pitch="0.85" data-swing="0.7" data-label="Keyboard Checker" style="--bg:#ffd02e;--fg:#0b0d14">
+  <div class="hold"><div class="copy">
+    <p class="kind">Accessibility and automation</p>
+    <h2>Keyboard Checker</h2>
+    <p class="big">A keyboard accessibility checker. I built it to solve a real-world problem with automation.</p>
+    <p class="try"><span class="mouse">Type something. The keys are live.</span></p>
+  </div></div>
 </section>
-
-<section id="desk" class="desk wrap">
-  <div class="desk-head">
-    <h2>There’s a <span class="keep">70-billion</span>-parameter model on my desk</h2>
-    <p class="lead">It’s Llama 3.3, running on a Mac Studio. It reads breaking news, scores each story within minutes, and places trades on its own.</p>
-  </div>
-  <div class="call">
-    <p class="call-ask" id="call-ask"></p>
-    <p class="headline" id="headline"></p>
-    <div class="call-btns" id="call-btns">
-      <button type="button" data-call="up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17 10 11l4 4 6-8M14 7h6v6"/></svg>Up</button>
-      <button type="button" data-call="down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l6 6 4-4 6 8M14 17h6v-6"/></svg>Down</button>
-    </div>
-    <div class="call-say" id="call-say" aria-live="polite"></div>
-  </div>
-  <p class="fine">These headlines are made up. Real markets are messier, and none of this is financial advice.</p>
+<section class="ch  right" id="jarvis" data-shape="jarvis" data-side="right" data-move="swirl" data-yaw="0.4" data-pitch="0.2" data-swing="0.7" data-label="Jarvis" style="--bg:#0b0d14;--fg:#ffffff">
+  <div class="hold"><div class="copy">
+    <p class="kind">AI assistant</p>
+    <h2>Jarvis</h2>
+    <p class="big">An AI assistant that brings AI integration and workflow automation together.</p>
+    <p class="try"><span class="mouse">Drag to spin it.</span></p>
+  </div></div>
 </section>
-
-<section id="work" class="work wrap">
-  <div class="work-head">
-    <h2>Built for my own neighborhood</h2>
-    <p>A house hunt and two restaurants, all in Renton. Pick one and use it without leaving this page.</p>
-  </div>
-  <div class="picks" role="group" aria-label="Choose a project"></div>
-  <div class="stage" id="stage">
-    <div class="screen"><img id="shot" width="1920" height="1200" alt=""></div>
-    <div class="stage-info">
-      <p class="lead" id="blurb" aria-live="polite"></p>
-      <div class="stage-btns">
-        <button class="btn solid" id="live" type="button">Use it here</button>
-        <a class="btn" id="visit" target="_blank" rel="noopener">Open in a new tab</a>
-      </div>
-    </div>
-  </div>
+<section class="ch  left" id="tiny-llm" data-shape="llm" data-side="left" data-move="burst" data-yaw="0.5" data-pitch="0.35" data-swing="0.7" data-label="Tiny LLM" style="--bg:#ff6a3d;--fg:#0b0d14">
+  <div class="hold"><div class="copy">
+    <p class="kind">From scratch</p>
+    <h2>Tiny LLM</h2>
+    <p class="big">A tiny language model, made from scratch. It’s a project in curiosity and learning on my own.</p>
+  </div></div>
 </section>
-
-<section id="debug" class="debug">
-  <div class="wrap debug-grid">
-    <div class="debug-copy">
-      <h2>One line is broken. Click it.</h2>
-      <p>I ran camps at Code Ninjas for ages 7 to 14, and a lot of that was hunting bugs in JavaScript, C# and Python. Here’s one in each.</p>
-      <div class="tabs" role="group" aria-label="Choose a language"></div>
-    </div>
-    <div class="editor">
-      <p class="goal" id="goal"></p>
-      <ol class="code" id="code"></ol>
-      <div class="verdict" id="verdict" aria-live="polite"></div>
-    </div>
-  </div>
+<section class="ch  right" id="path" data-shape="path" data-side="right" data-move="rain" data-yaw="0.6" data-pitch="0.42" data-swing="0.7" data-label="Path" style="--bg:#a9dcff;--fg:#0b0d14">
+  <div class="hold"><div class="copy">
+    <p class="kind">SWE dashboard</p>
+    <h2>Path</h2>
+    <p class="big">A dashboard for becoming a software engineer: priorities, study logs, weekly reflections and GitHub activity. Study hours grow into a 3D city.</p>
+    <div class="btns"><a class="btn" href="https://github.com/bryantphanvong11/path-dashboard" target="_blank" rel="noopener">See the code</a></div>
+  </div></div>
 </section>
-
-<section id="experience" class="exp wrap">
-  <div class="exp-head">
+<section class="ch  left" id="edstudy" data-shape="edstudy" data-side="left" data-move="sweep" data-yaw="-0.45" data-pitch="0.32" data-swing="0.7" data-label="EdStudy" style="--bg:#0b5a3e;--fg:#ffffff">
+  <div class="hold"><div class="copy">
+    <p class="kind">Extension</p>
+    <h2>EdStudy</h2>
+    <p class="big">An extension that came from spotting a repetitive process.</p>
+  </div></div>
+</section>
+<section class="ch  right" id="slow" data-shape="slow" data-side="right" data-move="swirl" data-yaw="0.5" data-pitch="0.6" data-swing="0.7" data-label="Slow" style="--bg:#0b0d14;--fg:#ffffff">
+  <div class="hold"><div class="copy">
+    <p class="kind">Safari start page</p>
+    <h2>Slow</h2>
+    <p class="big">A start page with nothing to scroll: the time, a search bar, and contour lines that drift like a living map.</p>
+    <p class="try">It’s <time id="clock"></time> where you are.</p>
+  </div></div>
+</section>
+<section class="ch  left" id="trader" data-shape="trader" data-side="left" data-move="sweep" data-yaw="0.25" data-pitch="0.16" data-swing="0.4" data-label="Trading model" style="--bg:#f1f4fa;--fg:#0b0d14">
+  <div class="hold"><div class="copy">
+    <p class="kind">Local AI</p>
+    <h2>Trading model</h2>
+    <p class="big">A 70-billion-parameter Llama model on my Mac Studio. It reads breaking news, scores each story within minutes and places trades on its own.</p>
+    <div class="game">
+      <p id="call-ask"></p>
+      <p class="headline" id="headline"></p>
+      <div class="btns" id="call-btns"><button class="btn" type="button" data-call="up">Goes up</button><button class="btn" type="button" data-call="down">Goes down</button></div>
+      <div class="call-say" id="call-say" aria-live="polite"></div>
+    </div>
+    <p class="fine">These headlines are made up, and none of this is financial advice.</p>
+  </div></div>
+</section>
+<section class="ch  right" id="homes" data-shape="homes" data-side="right" data-move="rain" data-yaw="0.55" data-pitch="0.6" data-swing="0.7" data-label="Home finder" style="--bg:#b4ecab;--fg:#0b0d14">
+  <div class="hold"><div class="copy">
+    <p class="kind">Web app</p>
+    <h2>Home finder</h2>
+    <p class="big">Turns your income, debts, down payment and credit into the most you can afford, then ranks nine Renton neighborhoods by fit.</p>
+    <a class="shot" href="https://bryantphanvong11.github.io/RealEstateSearch/" target="_blank" rel="noopener"><img src="assets/work-home-finder.webp" width="1920" height="1200" loading="lazy" alt="Home page of Home finder"></a>
+    <div class="btns"><a class="btn" href="https://bryantphanvong11.github.io/RealEstateSearch/" target="_blank" rel="noopener">Use it</a></div>
+  </div></div>
+</section>
+<section class="ch  left" id="pho" data-shape="pho" data-side="left" data-move="swirl" data-yaw="-0.3" data-pitch="0.55" data-swing="0.7" data-label="Pho Asia" style="--bg:#8c1322;--fg:#ffffff">
+  <div class="hold"><div class="copy">
+    <p class="kind">Restaurant website</p>
+    <h2>Pho Asia</h2>
+    <p class="big">A website for a Vietnamese noodle house, with the menu, both locations and online ordering.</p>
+    <a class="shot" href="https://bryantphanvong11.github.io/Pho-Asia/" target="_blank" rel="noopener"><img src="assets/work-pho-asia.webp" width="1920" height="1200" loading="lazy" alt="Home page of Pho Asia"></a>
+    <div class="btns"><a class="btn" href="https://bryantphanvong11.github.io/Pho-Asia/" target="_blank" rel="noopener">Visit the site</a></div>
+  </div></div>
+</section>
+<section class="ch  right" id="momoya" data-shape="momoya" data-side="right" data-move="burst" data-yaw="0.35" data-pitch="0.15" data-swing="0.7" data-label="Momoya" style="--bg:#ffc2d4;--fg:#0b0d14">
+  <div class="hold"><div class="copy">
+    <p class="kind">Restaurant website</p>
+    <h2>Momoya</h2>
+    <p class="big">A website for a family-owned sushi and bento spot, with its story, gallery and menu.</p>
+    <a class="shot" href="https://bryantphanvong11.github.io/Momoya/" target="_blank" rel="noopener"><img src="assets/work-momoya.webp" width="1920" height="1200" loading="lazy" alt="Home page of Momoya"></a>
+    <div class="btns"><a class="btn" href="https://bryantphanvong11.github.io/Momoya/" target="_blank" rel="noopener">Visit the site</a></div>
+  </div></div>
+</section>
+<section class="ch flow left" id="experience" data-shape="cap" data-side="left" data-move="rain" data-yaw="0.5" data-pitch="0.3" data-swing="0.7" data-label="Experience" style="--bg:#ffffff;--fg:#0b0d14">
+  <div class="copy long">
     <h2>Where I’ve worked</h2>
-    <a class="btn" href="images/Bryant-Phanvong-Resume.pdf" target="_blank" rel="noopener">View résumé (PDF)</a>
+    <ul class="jobs">
+      <li><h3>SwatchJunkie Creative</h3><span>Jul to Sep 2026</span><p>Software development and automation intern. Built the crawler, and an AI workflow in ClickUp that sends each client request to the right engineer and writes the handoff notes.</p></li>
+      <li><h3>Apple</h3><span>Jul 2026 to present</span><p>Product specialist. I work out what people need, find the right setup and troubleshoot it when something breaks.</p></li>
+      <li><h3>Code Ninjas</h3><span>Apr 2023 to 2025</span><p>Coding instructor. Taught JavaScript, C# and Python to kids, and helped raise retention by 30%.</p></li>
+    </ul>
+    <h2>Where I’ve studied</h2>
+    <ul class="jobs">
+      <li><h3>University of Washington</h3><span>Expected 2030</span><p>B.S. in computer science, Paul G. Allen School. Costco Scholar.</p></li>
+      <li><h3>Bellevue College</h3><span>June 2026</span><p>Associate degree, computer science track.</p></li>
+      <li><h3>Courses</h3><p>Claude 101, Claude Code 101, Claude MCP and AI Fluency. Kaggle machine learning, beginner and intermediate.</p></li>
+      <li><h3>Tools</h3><p>Python, Java, JavaScript, C#, HTML and CSS. Playwright, pandas, BeautifulSoup, Git, Figma, Google Sheets API and GA4.</p></li>
+    </ul>
+    <div class="btns"><a class="btn" href="images/Bryant-Phanvong-Resume.pdf" target="_blank" rel="noopener">View résumé (PDF)</a></div>
   </div>
-  <ul class="jobs">
-    <li><h3>SwatchJunkie Creative</h3><p>Software development and automation intern. Built the crawler above, and an AI workflow in ClickUp that sends each client request to the right engineer and writes the handoff notes.</p><span>Jul to Sep 2026</span></li>
-    <li><h3>Apple</h3><p>Product specialist. I work out what people need, find the right setup and troubleshoot it when something breaks.</p><span>Jul 2026 to present</span></li>
-    <li><h3>Code Ninjas</h3><p>Coding instructor. Taught JavaScript, C# and Python to kids, and helped raise retention by 30%.</p><span>Apr 2023 to 2025</span></li>
-  </ul>
-  <h2 class="edu">Where I’ve studied</h2>
-  <ul class="jobs">
-    <li><h3>University of Washington</h3><p>B.S. in computer science, Paul G. Allen School. Costco Scholar.</p><span>Expected 2030</span></li>
-    <li><h3>Bellevue College</h3><p>Associate degree, computer science track.</p><span>June 2026</span></li>
-    <li><h3>Courses</h3><p>Claude 101, Claude Code 101, Claude MCP and AI Fluency. Kaggle machine learning, beginner and intermediate.</p><span></span></li>
-    <li><h3>Tools</h3><p>Python, Java, JavaScript, C#, HTML and CSS. Playwright, pandas, BeautifulSoup, Git, Figma, Google Sheets API and GA4.</p><span></span></li>
-  </ul>
 </section>
-
-<section id="road" class="road" aria-labelledby="road-title">
-  <div class="road-stage">
-    <canvas id="drive" aria-hidden="true"></canvas>
-    <div class="road-intro">
-      <h2 id="road-title">The road ahead</h2>
-      <p>What I’m building now, and where I want it to go. <span class="cue">Scroll to drive.</span></p>
-    </div>
-    <ol class="signs">
-      <li><b>Working now</b><h3>Path</h3><p>A study dashboard that turns my hours into a 3D city. <a href="https://github.com/bryantphanvong11/path-dashboard" target="_blank" rel="noopener">See the code</a></p></li>
-      <li><b>Building</b><h3>Item Finder</h3><p>Point an iPhone at a room, and a local model finds the thing you’re looking for.</p></li>
-      <li><b>Building</b><h3>HVAC intake agent</h3><p>A free assistant that takes service requests and sends each one to the right person. It runs locally.</p></li>
-      <li><b>Idea</b><h3>Token Tracker</h3><p>A browser overlay that shows how hard a local model is working, in tokens per second.</p></li>
-      <li><b>2030</b><h3>Graduate from UW</h3><p>B.S. in computer science, then a career in AI and machine learning.</p></li>
-      <li><b>By age 25</b><h3>$1 million invested</h3><p>The math for that one is just ahead.</p></li>
+<section class="ch flow climb left" id="future" data-shape="stairs" data-side="left" data-move="sweep" data-yaw="-0.35" data-pitch="0.25" data-swing="0.5" data-label="Future" style="--bg:#0a2463;--fg:#ffffff">
+  <div class="steps">
+    <h2 class="copy">Where I’m headed</h2>
+    <ol>
+      <li class="copy"><p class="kind">Working now</p><h3>Path</h3><p class="big">Turning my study hours into a 3D city I can walk through.</p></li>
+      <li class="copy"><p class="kind">Building</p><h3>Item Finder</h3><p class="big">Point an iPhone at a room, and a local model finds the thing you’re looking for.</p></li>
+      <li class="copy"><p class="kind">Building</p><h3>HVAC intake agent</h3><p class="big">A free assistant that takes service requests and sends each one to the right person. It runs locally.</p></li>
+      <li class="copy"><p class="kind">Idea</p><h3>Token Tracker</h3><p class="big">A browser overlay that shows how hard a local model is working, in tokens per second.</p></li>
+      <li class="copy"><p class="kind">2030</p><h3>Graduate from UW</h3><p class="big">B.S. in computer science, then a career in AI and machine learning.</p></li>
+      <li class="copy"><p class="kind">By age 25</p><h3>$1 million invested</h3><p class="big">Scroll on for the math.</p></li>
     </ol>
   </div>
 </section>
-
-<section id="million" class="million">
-  <div class="wrap">
-    <h2>What $1 million by 25 takes</h2>
-    <div class="towers" id="towers" aria-hidden="true"></div>
-    <div class="sum">
-      <output id="total" for="monthly years rate">$0</output>
-      <p id="gap"></p>
-    </div>
+<section class="ch  right" id="million" data-shape="million" data-side="right" data-move="burst" data-yaw="0.6" data-pitch="0.42" data-swing="0.7" data-label="$1 million" style="--bg:#05392b;--fg:#ffffff">
+  <div class="hold"><div class="copy">
+    <h2>$1 million, one block at a time</h2>
+    <p class="big">Each block in this cube is worth about $98. Fill it.</p>
+    <output id="total" for="monthly years rate">$0</output>
+    <p id="gap"></p>
     <div class="knobs">
       <label>Invested each month <b id="monthly-v"></b><input id="monthly" type="range" min="100" max="20000" step="100" value="1500"></label>
       <label>Years to grow <b id="years-v"></b><input id="years" type="range" min="1" max="15" value="5"></label>
       <label>Yearly return <b id="rate-v"></b><input id="rate" type="range" min="0" max="15" step="0.5" value="8"></label>
     </div>
-    <p class="fine">Starts from $0 and compounds monthly at a steady rate, which real markets never do. Not financial advice.</p>
-  </div>
+    <p class="fine">Starts from $0 at a steady return, which real markets never give. Not financial advice.</p>
+  </div></div>
 </section>
-
-<section id="contact" class="contact wrap">
-  <div>
+<section class="ch  left" id="contact" data-shape="hi" data-side="left" data-move="swirl" data-yaw="-0.25" data-pitch="0.1" data-swing="0.5" data-label="Contact" style="--bg:#0b0d14;--fg:#ffffff">
+  <div class="hold"><div class="copy">
     <h2>Got a problem AI could take off your plate?</h2>
-    <p class="open">I’m open to internships, collaborations and restaurants that need a better website.</p>
-    <p class="links">
-      <a href="https://www.linkedin.com/in/bryant-phanvong-54662335a/" target="_blank" rel="noopener">LinkedIn</a>
-      <a href="https://github.com/bryantphanvong11" target="_blank" rel="noopener">GitHub</a>
-      <a href="https://www.instagram.com/nvm.bryant/" target="_blank" rel="noopener">Instagram</a>
-    </p>
-  </div>
-  <form id="contactForm">
-    <label>Your name<input type="text" name="name" autocomplete="name" required></label>
-    <label>Your email<input type="email" name="email" autocomplete="email" required></label>
-    <label>Message<textarea name="message" rows="5" required></textarea></label>
-    <button class="btn solid" type="submit">Send message</button>
-    <p class="fine" id="form-note" aria-live="polite"></p>
-  </form>
+    <p>I’m open to internships, collaborations and restaurants that need a better website.</p>
+    <form id="contactForm">
+      <label>Your name<input type="text" name="name" autocomplete="name" required></label>
+      <label>Your email<input type="email" name="email" autocomplete="email" required></label>
+      <label class="wide">Message<textarea name="message" rows="3" required></textarea></label>
+      <button class="btn" type="submit">Send message</button>
+      <p class="fine" id="form-note" aria-live="polite"></p>
+    </form>
+    <p class="links"><a class="" href="https://www.linkedin.com/in/bryant-phanvong-54662335a/" target="_blank" rel="noopener">LinkedIn</a><a class="" href="https://github.com/bryantphanvong11" target="_blank" rel="noopener">GitHub</a><a class="" href="https://www.instagram.com/nvm.bryant/" target="_blank" rel="noopener">Instagram</a></p>
+  </div></div>
 </section>
 </main>
-
-<footer class="wrap"><span>© 2026 Bryant Phanvong</span><a href="#home">Back to the parking lot</a></footer>
-
-<script src="script.js"></script>
+<footer style="--bg:#0b0d14;--fg:#ffffff"><span>© 2026 Bryant Phanvong</span><a href="#home">Back to the first block</a></footer>
 </body>
 </html>
