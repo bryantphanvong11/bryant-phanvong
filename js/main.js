@@ -5,6 +5,7 @@ import { BUILDS } from "./builds.js";
 import { attempt, describe, nameOf } from "./checker.js";
 import { PROJECTS } from "./projects.js";
 import { quick } from "./quick.js";
+import { VIDEOS } from "./jarvis-videos.js";
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, root = document.documentElement;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -217,7 +218,18 @@ const LINES = [
 let talking = false;
 const core = f => { if (world) { f(world.get("jarvis")); world.wake(); } }; let turn_ = 0;
 const wait = ms => new Promise(r => setTimeout(r, calm ? 0 : ms));
-async function converse(i) {
+// a line with a video plays the real thing. the player is only made once there is something to play
+const videoFor = i => Object.entries(VIDEOS).find(([k, file]) => file && LINES[i].say.startsWith(k))?.[1];
+function film(i) {
+  const old = $("#jarvis-video"), file = videoFor(i); old?.pause(); old?.remove(); $("#talk").classList.toggle("filmed", !!file); if (!file) return false;
+  const v = document.createElement("video"), me = ++turn_; Object.assign(v, { id: "jarvis-video", controls: true, playsInline: true, preload: "metadata", src: "assets/jarvis/" + encodeURIComponent(file) }); v.setAttribute("aria-label", `Video: ${LINES[i].say}`);
+  const on = yes => { if (me !== turn_) return; talking = yes; core(j => { j.stage = -1; j.talk = yes ? 1 : 0; }); }; v.addEventListener("play", () => on(true)); for (const e of ["pause", "ended"]) v.addEventListener(e, () => on(false));
+  v.addEventListener("error", () => { if (me === turn_) { v.remove(); $("#talk").classList.remove("filmed"); converse(i, true); } });   // missing file: fall back to the written example
+  [...$("#lines").children].forEach((b, j) => b.setAttribute("aria-pressed", i === j)); globalThis.speechSynthesis?.cancel(); $("#chat").replaceChildren(); $("#chat").before(v);
+  new IntersectionObserver(es => { if (!es.at(-1).isIntersecting) v.pause(); }).observe(v); if (!calm) v.play().catch(() => {}); return true;
+}
+async function converse(i, written = false) {
+  if (!written && film(i)) return;
   talking = true; const me = ++turn_, { say, who, reply } = LINES[i], chat = $("#chat"), row = (c, t) => { const li = document.createElement("li"), b = document.createElement("b"); b.textContent = c; li.append(b, " " + t); li.dataset.who = c; chat.append(li); };
   [...$("#lines").children].forEach((b, j) => b.setAttribute("aria-pressed", i === j)); chat.replaceChildren(); globalThis.speechSynthesis?.cancel();
   const steps = [[0, "Wakes up", "“Hey Jarvis”", 700], [1, "Hears", `“${say}”`, 1100], [2, "Thinks", who, 1500], [3, "Says", `“${reply}”`, 3200]];
