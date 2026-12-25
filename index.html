@@ -37,7 +37,7 @@
     <p class="try"><span class="mouse">Or grab it and shake it yourself. Every shake shows another part of my life.</span><span class="touch">Or tap it. Every shake shows another part of my life.</span></p>
   </div></div>
 </section>
-<section class="ch right" id="about" data-shape="car" data-side="right" data-move="swirl" data-yaw="-0.65" data-pitch="0.24" data-swing="0.3" data-label="About" style="--bg:#e9edf5;--fg:#0b0d14">
+<section class="ch right" id="about" data-shape="car" data-side="right" data-move="swirl" data-yaw="2.35" data-pitch="0.13" data-swing="0.2" data-label="About" style="--bg:#e9edf5;--fg:#0b0d14">
   <div class="hold"><div class="copy">
     <div class="hey"><img src="assets/face.jpg" width="300" height="300" alt="Bryant in a suit and tie"><h2 id="hello" aria-live="polite">Hi, I’m Bryant.</h2></div>
     <div class="chips" role="group" aria-label="Greeting language">
@@ -51,7 +51,12 @@
       <p class="kind">Porsche 911 GT3 RS</p>
       <div id="paints" role="group" aria-label="Paint colour"></div>
       <div class="btns"><button class="btn" type="button" id="engine">Start the engine</button><button class="btn" type="button" id="apart">Take it apart</button></div>
-      <p class="try" id="parts-hint" hidden><span class="mouse">Point at any part to see what it is.</span><span class="touch">Tap any part to see what it is.</span></p>
+      <div id="teardown" hidden>
+        <p id="layer-name" aria-live="polite"></p>
+        <p id="layer-say"></p>
+        <div class="steps-row"><button type="button" id="less" aria-label="Put the last layer back">Back</button><input type="range" id="layer" min="0" max="9" step="1" value="0" aria-label="How far the car is taken apart"><button type="button" id="more" aria-label="Take off the next layer">Next</button></div>
+        <p class="fine"><span class="mouse">Point at any part to see its name.</span><span class="touch">Tap any part to see its name.</span></p>
+      </div>
     </div>
   </div></div>
 </section>

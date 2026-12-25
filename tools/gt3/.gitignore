@@ -1,0 +1,8 @@
+node_modules/
+*.bin
+*.gz
+*.npz
+*.json
+blocks.js
+rubik.ttf
+__pycache__/

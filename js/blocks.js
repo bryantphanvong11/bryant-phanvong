@@ -57,7 +57,7 @@ export async function start({ canvas, chapters, calm, tap }) {
   }
   const FOV = 0.55, half = Math.tan(FOV / 2);
   function view(i, q) {
-    const c = chapters[i], s = shape(i), full = c.side === "full", aw = tall ? 0.9 : full ? 0.88 : 0.5, ah = tall ? (c.ahTall ?? (c.side === "full" ? 0.5 : 0.36)) + (s.open || 0) * 0.13 : full ? 0.62 : 0.74, asp = W / H;
+    const c = chapters[i], s = shape(i), full = c.side === "full", aw = tall ? 0.9 : full ? 0.88 : c.aw ?? 0.5, ah = tall ? (c.ahTall ?? (c.side === "full" ? 0.5 : 0.36)) + (s.open || 0) * 0.13 : full ? 0.62 : 0.74, asp = W / H;
     return { dist: Math.max(s.h / (2 * half * ah), s.w / (2 * half * asp * aw)) + 2, yaw: (c.yaw ?? 0) + (q - 0.5) * (c.swing ?? 0.7), pitch: c.pitch ?? 0.3, sx: tall || full ? 0 : c.side === "left" ? 0.42 : -0.42, sy: c.sy !== undefined && !tall ? c.sy : tall ? (c.syTall ?? 0.42) - (s.open || 0) * 0.1 : 0 };
   }
   const m = new Float32Array(16);
@@ -77,7 +77,7 @@ export async function start({ canvas, chapters, calm, tap }) {
     mouse.sx += ((mouse.on ? mouse.x / W - 0.5 : 0) - mouse.sx) * 0.06; mouse.sy += ((mouse.on ? mouse.y / H - 0.5 : 0) - mouse.sy) * 0.06;
     here = p > 0.5 ? w.b : w.a; const orbit = chapters[here].orbit, globe = B.glass ? p : A.glass ? 1 - p : 0, G0 = B.glass ? B : A;
     // the car keeps the angle you leave it at and turns by itself; everything else swings back
-    if (!grab) { turn += turnV; turnV *= 0.94; if (orbit) { if (!calm) turn += dt * 0.38; } else { turn -= Math.round(turn / 6.28318) * 6.28318; turn *= 0.97; tilt *= 0.95; } }
+    if (!grab) { turn += turnV; turnV *= 0.94; if (orbit) { if (!calm) turn += dt * 0.2; } else { turn -= Math.round(turn / 6.28318) * 6.28318; turn *= 0.97; tilt *= 0.95; } }
     v.yaw += turn + mouse.sx * 0.35; v.pitch = clamp(v.pitch + tilt + mouse.sy * 0.2, 0.02, 1.35);
     if (globe) {
       // the globe follows your hand, rattles, and swings back to its place
@@ -125,7 +125,7 @@ export async function start({ canvas, chapters, calm, tap }) {
     const glass = front => { const { y, r, top, low } = G0.glass, d = v.dist, R0 = r * ease(globe) / Math.sqrt(1 - (r / d) ** 2); gl.useProgram(pane); gl.bindVertexArray(blockVao); gl.uniformMatrix4fv(G.vp, false, m); gl.uniform2f(G.shift, v.sx, v.sy); gl.uniform3f(G.mid, 0, y, 0); gl.uniform3f(G.ax, ...ax.r.map(a => a * R0)); gl.uniform3f(G.ay, ...ax.u.map(a => a * R0)); gl.uniform3f(G.top, ...top); gl.uniform3f(G.low, ...low); gl.uniform1f(G.front, front); gl.uniform1f(G.show, ease(clamp(globe * 1.6 - 0.6)));
       gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST); };
     if (globe > 0.01) glass(0);
-    if (solid > 0) smooth.draw({ vp: m, shift: [v.sx, v.sy], eye: ax.f.map(a => a * v.dist), show: solid, apart: Q.open, paint: Q.shown, rev: Q.rev, spin: Q.spin, time, pick: Q.open > 0.6 ? picked : -1 });
+    if (solid > 0) smooth.draw({ vp: m, shift: [v.sx, v.sy], eye: ax.f.map(a => a * v.dist), show: solid, apart: Q.open, paint: Q.shown, rev: Q.rev, spin: Q.spin, time, pick: Q.open > 0.02 ? picked : -1 });
     if (solid < 1) { gl.useProgram(prog); gl.uniformMatrix4fv(uVP, false, m); gl.uniform2f(uShift, v.sx, v.sy); gl.bindVertexArray(blockVao); gl.uniform1f(uKeep, Math.min(1, (1 - solid) * 1.6)); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, N); }
     if (globe > 0.01) glass(1);
     lastView = v; aim = ax;
@@ -152,10 +152,10 @@ export async function start({ canvas, chapters, calm, tap }) {
   const blast = (x = W / 2, y = H / 2, r = Math.min(W, H) * 0.32) => { if (!calm) { blasts.push({ x, y, r }); wake(); } };
   // the car part under a spot on the screen, once it has been taken apart
   const ray = (x, y) => { const a = (2 * x / W - 1 - lastView.sx) * half * W / H, b = (1 - 2 * y / H - lastView.sy) * half, d = aim.f.map((f, k) => -f + aim.r[k] * a + aim.u[k] * b), l = Math.hypot(...d); return d.map(v => v / l); };
-  const partAt = (x, y) => { const i = smooth && solid > 0.9 && shapes.car?.open > 0.6 ? smooth.pick(aim.f.map(a => a * lastView.dist), ray(x, y)) : -1; if (i !== picked) { picked = i; wake(); } return i < 0 ? "" : smooth.parts[i].name; };
+  const partAt = (x, y) => { const i = smooth && solid > 0.9 && shapes.car?.open > 0.02 ? smooth.pick(aim.f.map(a => a * lastView.dist), ray(x, y)) : -1; if (i !== picked) { picked = i; wake(); } return i < 0 ? "" : smooth.parts[i].name; };
   // which of these points in the scene is closest to a spot on the screen
   const nearest = (pts, x, y) => { let best = -1, far = Infinity; pts.forEach(([a, b, c], i) => { const cw = m[3] * a + m[7] * b + m[11] * c + m[15], d = Math.hypot(((m[0] * a + m[4] * b + m[8] * c) / cw + lastView.sx + 1) / 2 * W - x, (1 - ((m[1] * a + m[5] * b + m[9] * c) / cw + lastView.sy)) / 2 * H - y); if (d < far) { far = d; best = i; } }); return far < Math.min(W, H) * 0.14 ? best : -1; };
   resize();
   loadCar().then(model => { smooth = carRenderer(gl, build, 2.45, model); wake(); }).catch(e => { console.info("Keeping the block car:", e.message); });
-  return { blast, wake, nearest, partAt, get: k => shapes[k] ??= SHAPES[k]() };
+  return { blast, wake, nearest, partAt, stages: () => smooth?.stages ?? [], get: k => shapes[k] ??= SHAPES[k]() };
 }

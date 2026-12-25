@@ -1,11 +1,7 @@
 // The four big scenes: a snow globe, a 911 GT3 RS, the building site and the launch.
 import { N, TAU, INK, WHITE, RED, BLUE, YELLOW, GREEN, SKY, PINK, ORANGE, seeded, rgb, pack, vox, line, word, sm, lerp } from "./kit.js";
 import { BUILDS } from "./builds.js";
-// a smooth line through a list of points
-export const curve = (p, x) => { const n = p.length - 1; if (x <= p[0][0]) return p[0][1]; if (x >= p[n][0]) return p[n][1]; let i = 0; while (x > p[i + 1][0]) i++;
-  const slope = k => { const a = p[Math.max(0, k - 1)], b = p[k], c = p[Math.min(n, k + 1)]; if (a === b || b === c) return (c[1] - a[1]) / (c[0] - a[0]); const l = (b[1] - a[1]) / (b[0] - a[0]), r = (c[1] - b[1]) / (c[0] - b[0]); return l * r <= 0 ? 0 : 2 * l * r / (l + r); };
-  const h = p[i + 1][0] - p[i][0], t = (x - p[i][0]) / h, u = t * t, v = u * t; return (2 * v - 3 * u + 1) * p[i][1] + (v - 2 * u + t) * h * slope(i) + (3 * u - 2 * v) * p[i + 1][1] + (v - u) * h * slope(i + 1); };
-const tint = (h, k) => rgb(h).map(v => Math.min(1, v * k));
+import { BLOCKS, CELL, MATS } from "./car-blocks.js";
 const box = (x, y, z, w, h, d, c, st = 0.16) => { const out = [], a = Math.max(1, Math.round(w / st)), b = Math.max(1, Math.round(h / st)), e = Math.max(1, Math.round(d / st)), s = [w / a, h / b, d / e];
   for (let i = 0; i < a; i++) for (let j = 0; j < b; j++) for (let k = 0; k < e; k++) if (!i || !j || !k || i === a - 1 || j === b - 1 || k === e - 1) { const col = typeof c === "function" ? c(i, j, k, a, b, e) : c; if (col != null) out.push([x - w / 2 + (i + 0.5) * s[0], y + (j + 0.5) * s[1], z - d / 2 + (k + 0.5) * s[2], s.map(v => v * 0.96), col]); }
   return out; };
@@ -104,75 +100,25 @@ export function globe() {
   return o;
 }
 
-export const HOOD = [[-2.3, 0.67], [-2.2, 0.755], [-1.9, 0.835], [-1.5, 0.895], [-1.1, 0.91], [0.7, 0.9], [0.9, 0.87], [1.25, 0.8], [1.6, 0.715], [1.95, 0.61], [2.15, 0.52], [2.28, 0.42]];
-export const SIDE = [[-2.3, 0.67], [-2.15, 0.79], [-1.8, 0.915], [-1.25, 0.985], [-0.65, 0.925], [0, 0.875], [0.6, 0.875], [1, 0.905], [1.35, 0.91], [1.65, 0.855], [1.95, 0.71], [2.15, 0.55], [2.28, 0.42]];
-export const ROOF = [[-2, 0.8], [-1.6, 1], [-1.2, 1.15], [-0.8, 1.255], [-0.4, 1.31], [-0.1, 1.322], [0.12, 1.29], [0.35, 1.195], [0.92, 0.84]];
-export const HALF = [[-2.3, 0.74], [-2.15, 0.85], [-1.8, 0.93], [-1.2, 0.955], [-0.65, 0.91], [0, 0.865], [0.6, 0.87], [1, 0.915], [1.3, 0.925], [1.7, 0.9], [2, 0.8], [2.18, 0.62], [2.28, 0.42]];
-
-/* ---------- 911 GT3 RS, in metres: 4.57 long, 1.90 wide, 2.46 between the axles ---------- */
+/* ---------- 911 GT3 RS as blocks. gt3.js takes over once they have settled ---------- */
+const PAINTED = { paint: 1, carbonpaint: 0x17181b, gloss: 0x101115, black: 0x121317, rubber: 0x1a1b20, carbon: 0x1d1e23, metal: 0xc4c8cf, chrome: 0xdfe3e9, disc: 0x8a8d93, yellow: 0xf0b400, glass: 0x27313c, clear: 0xb9c6d2, lens: 0xe6eefa, red: 0xd81a14, plate: 0xf2f4f8, lamp: 0xffffff, bronze: 0xa8825c };
+// how much room each step of the teardown needs: width, height
+const FRAME = [[11.9, 5.6], [17, 9.8], [16.4, 9.8], [13.6, 9.2], [15.8, 8], [12.6, 9], [11.4, 7.4], [11.4, 8.4], [12, 6.6], [20, 11.4]];
 export function car() {
-  const U = 2.45, st = 0.05, FX = 1.27, RX = -1.19, GLASS = 0x1a2233, CARBON = 0x1b1e29, out = [], meta = [];
-  const body = (x, z) => { const w = curve(HALF, x), t = z / w; return lerp(curve(HOOD, x), curve(SIDE, x), sm(0.42, 0.72, z)) - Math.pow(Math.min(1, t), 9) * 0.13; };
-  const cabin = (x, z) => z >= 0.76 || x > 0.88 || x < -1.95 ? 0 : 0.8 + (curve(ROOF, x) - 0.8) * Math.pow(1 - Math.pow(z / 0.76, 3), 0.55);
-  const H = (x, z) => Math.max(body(x, z), cabin(x, z));
-  const add = (x, y, z, s, c, part, paint = 0, w = 0) => { out.push([x * U, (y - 0.68) * U, z * U, (s.length ? s : [s, s, s]).map(v => v * U), c]); meta.push({ part, paint, w }); };
-  // part offsets when it's taken apart, in metres
-  const PARTS = { hood: [0.4, 0.42, 0], roof: [0, 0.8, 0], tail: [-0.35, 0.42, 0], left: [0, 0.05, -0.6], right: [0, 0.05, 0.6], nose: [0.5, 0, 0], rear: [-0.5, 0, 0], wing: [-0.5, 0.7, 0], flap: [-0.5, 0.88, 0], core: [0, 0, 0], w0: [0.35, 0, 0.6], w1: [0.35, 0, -0.6], w2: [-0.35, 0, 0.6], w3: [-0.35, 0, -0.6] };
-  // top skin: one tile per column, tall enough to close the step to its neighbours, shaded by slope
-  for (let i = 0; i < 92; i++) for (let k = -19; k < 19; k++) {
-    const x = -2.27 + i * st, zz = (k + 0.5) * st, z = Math.abs(zz), w = curve(HALF, x); if (z > w) continue;
-    const h = H(x, z), low = Math.min(h, H(x + st, z), H(x - st, z), z + st > w ? h - 0.05 : H(x, z + st)), d = Math.min(0.5, h - low + st * 0.7), cab = cabin(x, z) > body(x, z) + 0.015, roof = curve(ROOF, x), sx = (H(x - st, z) - H(x + st, z)) / (2 * st), sz = (H(x, Math.max(0, z - st)) - H(x, z + st)) / (2 * st), k1 = 0.94 + Math.min(0.3, Math.max(-0.22, sx * 0.24 + sz * 0.05 * Math.sign(zz) - 0.02));
-    let c = 0, p = "hood";
-    if (cab) { p = x < -0.62 ? "tail" : "roof"; const edge = 0.5 + (x < -0.5 ? 0.02 : 0);
-      if (x > 0.16 && z < 0.61 - (x > 0.7 ? 0 : 0.03)) c = GLASS; else if (z > edge && h < roof - 0.045 && h > 0.93 && x < 0.52 && x > -1.02 && !(x > -0.3 && x < -0.24)) c = GLASS; else if (x < -0.72 && x > -1.12 && z < 0.44) c = GLASS; else if (x < -1.2 && x > -1.62 && z < 0.4 && i % 2) c = CARBON; else if (x < -0.05 && x > -0.6 && z > 0.38 && z < 0.44) c = CARBON; }
-    else { p = x < -0.62 ? "tail" : "hood"; if (x > 1.18 && x < 1.62 && z > 0.1 && z < 0.41) c = CARBON; else if (x > 1.05 && x < 1.5 && z > 0.62 && z < 0.83 && i % 2) c = CARBON; else if (((x - 1.83) / 0.17) ** 2 + ((z - 0.66) / 0.14) ** 2 < 1) c = ((x - 1.83) / 0.12) ** 2 + ((z - 0.66) / 0.1) ** 2 < 1 ? -1 : CARBON; else if (x < -1.35 && x > -1.7 && z < 0.45 && i % 2) c = CARBON; else if (x > 0.8 && x < 0.9 && z < 0.7) c = CARBON; }
-    add(x, h - d / 2, zz, [st * 0.98, d, st * 0.98], c > 0 ? tint(c, k1) : WHITE, p, c > 0 ? 0 : c < 0 ? -1 : k1);
-  }
-  // flanks, with wheel arches, side blades and intakes
-  for (const s of [1, -1]) for (let i = 0; i < 92; i++) { const x = -2.27 + i * st, w = curve(HALF, x), top = body(x, w) + 0.01; for (let y = 0.13; y < top; y += st) {
-    const f = Math.hypot(x - FX, y - 0.35), r = Math.hypot(x - RX, y - 0.365); if (f < 0.365 || r < 0.385) continue;
-    const tuck = y < 0.3 ? (0.3 - y) * 0.16 : 0, crease = Math.sin(sm(0.25, 0.9, y) * Math.PI) * 0.012, near = f < 0.42 || r < 0.44;
-    let c = 0; if (y < 0.21) c = CARBON; else if (x < -0.42 && x > -0.66 && y > 0.52 && y < 0.8) c = CARBON; else if (x > 0.72 && x < 0.86 && y > 0.3 && y < 0.7) c = CARBON; else if (x < -1.95 && x > -2.12 && y > 0.3 && y < 0.55) c = CARBON; else if (Math.abs(x - 0.6) < 0.026 && y > 0.3 || Math.abs(x + 0.36) < 0.026 && y > 0.3) c = -2;
-    const k1 = (near ? 1.12 : 0.92 + (y - 0.5) * 0.22) * (c === -2 ? 0.72 : 1); add(x, y + st / 2, s * (w - tuck + crease - 0.03 + (near ? 0.012 : 0)), [st * 0.98, st * 0.98, 0.075], c > 0 ? c : WHITE, s > 0 ? "right" : "left", c > 0 ? 0 : k1); } }
-  // nose and tail
-  for (let k = -16; k < 16; k++) for (let y = 0.13; y < 0.8; y += st) { const zz = (k + 0.5) * st, z = Math.abs(zz);
-    const fx = 2.28 - Math.pow(z / 0.9, 2.4) * 0.34; if (y < 0.46 && z < 0.8) add(fx, y + st / 2, zz, [0.1, st * 0.98, st * 0.98], y < 0.38 && (z > 0.5 || y > 0.2) && Math.abs(z - 0.46) > 0.03 ? CARBON : WHITE, "nose", y < 0.38 && (z > 0.5 || y > 0.2) && Math.abs(z - 0.46) > 0.03 ? 0 : 1);
-    const bx = -2.3 + Math.pow(z / 0.9, 3) * 0.12, bar = y > 0.66 && y < 0.72, low = y < 0.36; if (y < 0.72) add(bx, y + st / 2, zz, [0.09, st * 0.98, st * 0.98], bar ? 0xff2a1f : low ? (k % 3 ? CARBON : 0x3a4054) : z < 0.27 && y > 0.45 && y < 0.6 ? 0xe8ecf3 : WHITE, "rear", bar || low || (z < 0.27 && y > 0.45 && y < 0.6) ? 0 : 0.95); }
-  for (let k = -18; k < 18; k++) { const zz = (k + 0.5) * st; add(2.33 - Math.pow(Math.abs(zz) / 0.9, 2.4) * 0.34, 0.12, zz, [0.16, 0.03, st], CARBON, "nose"); }
-  for (const z of [-0.09, 0.09]) for (let a = 0; a < 14; a++) add(-2.36, 0.4 + Math.sin(a / 14 * TAU) * 0.055, z + Math.cos(a / 14 * TAU) * 0.055, [0.14, 0.026, 0.026], 0xb9c0cc, "rear");
-  // swan-neck wing, taller than the roof
-  for (let k = -18; k <= 18; k++) for (let i = 0; i < 6; i++) add(-1.86 - i * 0.045, 1.4 + i * 0.008, k * 0.05, [0.045, 0.03, 0.05], CARBON, "wing");
-  for (let k = -18; k <= 18; k++) for (let i = 0; i < 4; i++) add(-2.17 - i * 0.04, 1.47 + i * 0.022, k * 0.05, [0.042, 0.03, 0.05], WHITE, "flap", 1, i);
-  for (const s of [1, -1]) { for (let i = 0; i < 11; i++) for (let y = 0; y < 7; y++) if (!(i < 3 && y > 4 - 0 + i)) add(-1.82 - i * 0.045, 1.24 + y * 0.045, s * 0.94, [0.044, 0.044, 0.025], y > 5 ? WHITE : CARBON, "wing", y > 5 ? 1 : 0);
-    for (const [a, b] of [[[-1.68, 0.95], [-1.72, 1.3]], [[-1.72, 1.3], [-1.82, 1.46]], [[-1.82, 1.46], [-1.98, 1.44]]]) for (let i = 0; i <= 8; i++) add(lerp(a[0], b[0], i / 8), lerp(a[1], b[1], i / 8), s * 0.36, [0.075, 0.05, 0.03], CARBON, "wing");
-    for (let i = 0; i < 24; i++) add(0.52 - (i % 4) * 0.04, 0.98 + Math.floor(i / 12) * 0.045, s * (0.87 + Math.floor(i / 4) % 3 * 0.05), 0.046, WHITE, s > 0 ? "right" : "left", 1); 
-    // door lettering, set in tiny tiles
-    for (const q of word(["GT3 RS"], 9, 1, () => INK).pts) add(s * q[0] / 0.12 * 0.021 + 0.1, 0.32 + q[1] / 0.12 * 0.021, s * (curve(HALF, s * q[0] / 0.12 * 0.021 + 0.1) + 0.034), [0.021, 0.021, 0.012], WHITE, s > 0 ? "right" : "left", -3); }
-  // wheels
-  [[FX, 1], [FX, -1], [RX, 1], [RX, -1]].forEach(([ax, s], n) => { const R = n < 2 ? 0.345 : 0.36, wd = n < 2 ? 0.26 : 0.32, zo = s * (n < 2 ? 0.9 : 0.935), p = "w" + n, w = (r, a, z, size, c, spin = 1) => { add(ax + Math.cos(a) * r, R + Math.sin(a) * r, z, size, c, p, 0); Object.assign(meta[meta.length - 1], { ax, R, r, a, spin }); };
-    for (let a = 0; a < 46; a++) { for (let k = 0; k < 2; k++) w(R - 0.024, a / 46 * TAU, zo - s * (k + 0.5) * wd / 2, [0.05, 0.05, wd / 2], a % 2 ? 0x20232e : 0x2b2f3c); w(R - 0.065, a / 46 * TAU, zo - s * 0.01, [0.048, 0.048, 0.03], a % 12 < 3 ? 0x8d94a6 : 0x20232e); }
-    for (let a = 0; a < 40; a++) { w(R - 0.105, a / 40 * TAU, zo - s * 0.01, [0.048, 0.048, 0.03], 0x20232e); w(R - 0.138, a / 40 * TAU, zo - s * 0.012, [0.036, 0.036, 0.05], YELLOW); }
-    for (let a = 0; a < 10; a++) for (let r = 0.06; r < R - 0.145; r += 0.036) for (const q of [-1, 1]) w(r, a / 10 * TAU + q * 0.1 * r / R, zo - s * (0.02 + (1 - r / R) * 0.04), [0.032, 0.032, 0.03], YELLOW);
-    for (let a = 0; a < 26; a++) w(0.19 - (a % 2) * 0.05, a / 26 * TAU, zo - s * 0.11, [0.05, 0.05, 0.02], 0x8d94a6); for (let a = 0; a < 7; a++) w(0.19, 0.7 + a * 0.13, zo - s * 0.075, [0.055, 0.055, 0.05], RED, 0); w(0, 0, zo, [0.07, 0.07, 0.05], n % 2 ? RED : BLUE); });
-  // what you find inside: seats, cage, flat-six
-  const inside = (...a) => box(...a).forEach(b => add(b[0], b[1], b[2], b[3], b[4], "core"));
-  inside(0, 0.16, 0, 3.4, 0.06, 1.3, CARBON, 0.2); for (const z of [-0.32, 0.32]) { inside(-0.05, 0.3, z, 0.45, 0.12, 0.4, INK, 0.07); inside(-0.32, 0.36, z, 0.12, 0.62, 0.4, (i, j) => j > 6 ? RED : INK, 0.07); }
-  inside(-1.55, 0.36, 0, 0.62, 0.26, 0.5, 0xb9c0cc, 0.07); for (const s of [1, -1]) for (let k = 0; k < 3; k++) inside(-1.35 - k * 0.2, 0.4, s * 0.36, 0.15, 0.16, 0.24, k % 2 ? 0x8d94a6 : RED, 0.06); inside(-1.55, 0.63, 0, 0.5, 0.1, 0.24, RED, 0.07);
-  const free = Math.max(40, Math.min(150, N - out.length)); if (out.length + free > N) { console.info("car blocks", out.length); }
-  const n0 = Math.min(out.length, N - free); for (let i = 0; i < free; i++) out.splice(n0 + i, 1, [-2.4 * U, -0.28 * U, 0, 0.1, 0x9aa3b8]), meta.splice(n0 + i, 1, { part: "puff" });
-  const o = pack(out.slice(0, N), 12.4, 6.4, { paint: rgb(0x6cc71e), engine: false, apart: false, push: 0.3, used: n0, solid: 1, unit: U, open: 0, rev: 0, spin: 0, shown: rgb(0x6cc71e) }), P0 = o.P.slice(), paint = [...o.paint]; let apart = 0, rev = 0, spin = 0;
+  const U = 2.45, raw = Uint8Array.from(atob(BLOCKS), c => c.charCodeAt(0)), n = raw.length / 5, puffs = 150, hubs = [[1.27, 0.35], [-1.187, 0.367]], out = [], meta = [];
+  for (let i = 0; i < n; i++) { const [a, b, c, m, w] = raw.subarray(i * 5, i * 5 + 5), k = PAINTED[MATS[m]] ?? 0x2a2c32; out.push([(a * 0.02 - 2.55) * U, (b * 0.008 - 0.68) * U, (c * 0.01 - 1.27) * U, CELL * U * 1.02, k === 1 ? WHITE : k]); meta.push({ paint: k === 1, hub: w ? hubs[w > 2 ? 1 : 0] : null }); }
+  for (let i = 0; i < puffs; i++) { out.push([-2.4 * U, -0.33 * U, 0, 0.1, 0x9aa3b8]); meta.push({ puff: i }); }
+  const start = rgb(0x3b3c3f), o = pack(out, 11.9, 5.6, { paint: start, engine: false, step: 0, push: 0.3, solid: 1, unit: U, open: 0, rev: 0, spin: 0, shown: [...start] }), P0 = o.P.slice(), paint = [...start]; let rev = 0, spin = 0;
   o.tick = (t, q, dt, idle, still) => {
-    const g = still ? 1 : Math.min(1, dt * 5); apart += ((o.apart ? 1 : 0) - apart) * (still ? 1 : Math.min(1, dt * 3)); rev += ((o.engine ? 1 : 0) - rev) * g; spin -= dt * rev * 17; for (let k = 0; k < 3; k++) paint[k] += (o.paint[k] - paint[k]) * g;
-    o.open = apart; o.w = 12.4 + apart * 6.4; o.h = 6.4 + apart * 5;
-    o.rev = rev; o.spin = spin; o.shown = paint;
-    const ink = paint[0] * 0.3 + paint[1] * 0.59 + paint[2] * 0.11 > 0.45 ? 0.08 : 1, hum = Math.sin(t * 70) * 0.012 * rev, wing = 0.5 + Math.sin(t * 1.1) * 0.5;
+    const g = still ? 1 : Math.min(1, dt * 5); rev += ((o.engine ? 1 : 0) - rev) * g; spin -= dt * rev * 17; for (let k = 0; k < 3; k++) paint[k] += (o.paint[k] - paint[k]) * g;
+    // each step of the teardown gets the same share of the way
+    const gap = o.step - o.open; o.open += still ? gap : Math.sign(gap) * Math.min(Math.abs(gap), dt * Math.max(0.09, Math.abs(gap) * 0.7)); o.rev = rev; o.spin = spin; o.shown = paint;
+    const at = o.open * 9, i0 = Math.min(8, Math.floor(at)), f = at - i0; o.w = lerp(FRAME[i0][0], FRAME[i0 + 1][0], f); o.h = lerp(FRAME[i0][1], FRAME[i0 + 1][1], f);
+    const c = Math.cos(spin), s = Math.sin(spin), hum = Math.sin(t * 70) * 0.012 * rev;
     for (let i = 0; i < o.n; i++) { const m = meta[i], j = i * 3;
-      if (m.part === "puff") { const u = i - n0, p = (t * 1.1 + u / free) % 1; o.P[j] = (-2.42 - p * 1.1) * U; o.P[j + 1] = (-0.28 + p * p * 0.3 + Math.sin(u * 7) * 0.12 * p) * U; o.P[j + 2] = ((u % 2 ? 0.09 : -0.09) + Math.sin(u * 13) * 0.2 * p) * U; o.S[j] = o.S[j + 1] = o.S[j + 2] = rev * Math.sin(p * Math.PI) * 0.26; continue; }
-      const d = PARTS[m.part]; let x = P0[j], y = P0[j + 1], z = P0[j + 2];
-      if (m.ax !== undefined && m.spin) { const a = m.a + spin; x = (m.ax + Math.cos(a) * m.r) * U; y = (m.R + Math.sin(a) * m.r - 0.68) * U; } else if (m.ax === undefined) y += hum;
-      if (m.part === "flap") y += (3 - m.w) * -0.02 * U * wing * rev;
-      o.P[j] = x + d[0] * apart * 1.35 * U; o.P[j + 1] = y + d[1] * apart * 1.35 * U; o.P[j + 2] = z + d[2] * apart * 1.35 * U;
-      if (m.paint > 0) for (let k = 0; k < 3; k++) o.C[j + k] = Math.min(1, paint[k] * m.paint); else if (m.paint === -1) { o.C[j] = 1; o.C[j + 1] = 1; o.C[j + 2] = lerp(0.96, 0.45, rev); } else if (m.paint === -3) o.C[j] = o.C[j + 1] = o.C[j + 2] = ink; } };
+      if (m.puff !== undefined) { const p = (t * 1.1 + m.puff / puffs) % 1; o.P[j] = (-2.32 - p * 1.1) * U; o.P[j + 1] = (-0.33 + p * p * 0.3 + Math.sin(m.puff * 7) * 0.12 * p) * U; o.P[j + 2] = ((m.puff % 2 ? 0.06 : -0.06) + Math.sin(m.puff * 13) * 0.2 * p) * U; o.S[j] = o.S[j + 1] = o.S[j + 2] = rev * Math.sin(p * Math.PI) * 0.26; continue; }
+      if (m.hub) { const x = P0[j] - m.hub[0] * U, y = P0[j + 1] - (m.hub[1] - 0.68) * U; o.P[j] = m.hub[0] * U + x * c - y * s; o.P[j + 1] = (m.hub[1] - 0.68) * U + x * s + y * c; } else o.P[j + 1] = P0[j + 1] + hum;
+      if (m.paint) for (let k = 0; k < 3; k++) o.C[j + k] = paint[k]; } };
   return o;
 }
 

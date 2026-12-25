@@ -9,7 +9,7 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 /* ---------- Chapters ---------- */
 const chapters = $$(".ch").map(el => ({ el, shape: el.dataset.shape, side: el.dataset.side, move: el.dataset.move, yaw: +el.dataset.yaw, pitch: +el.dataset.pitch, swing: +el.dataset.swing }));
 Object.assign(chapters.find(c => c.shape === "globe"), { sy: -0.04, syTall: 0.3, ahTall: 0.56 });
-Object.assign(chapters.find(c => c.shape === "car"), { orbit: true, syTall: 0.56, ahTall: 0.24 });
+Object.assign(chapters.find(c => c.shape === "car"), { orbit: true, aw: 0.56, syTall: 0.56, ahTall: 0.25 });
 Object.assign(chapters.find(c => c.shape === "builds"), { syTall: 0.56, ahTall: 0.3 });
 Object.assign(chapters.find(c => c.shape === "mission"), { sy: -0.04, syTall: 0.4, ahTall: 0.5 });
 Object.assign(chapters.find(c => c.shape === "pages"), { sy: -0.3, syTall: 0.62, ahTall: 0.3 });
@@ -49,7 +49,7 @@ addEventListener("scroll", scrolled, { passive: true }); addEventListener("resiz
 /* ---------- The blocks ---------- */
 // a tap on the globe shakes it, a tap on a lot opens it, a tap anywhere else blows blocks up
 function tap(shape, x, y) {
-  if (shape === "car" && world.get("car").apart) { label(x, y); return true; }
+  if (shape === "car" && layer) { label(x, y); return true; }
   if (shape === "globe") { shake(); return true; }
   if (shape !== "builds") return false;
   const l = world.nearest(world.get("builds").lots, x, y); if (l < 0) return false; openLot(Math.min(l, BUILDS.length), l); return true;
@@ -83,23 +83,41 @@ if (matchMedia("(hover:none)").matches && !(window.DeviceMotionEvent?.requestPer
 });
 
 /* ---------- The car ---------- */
-const PAINTS = [["Green", 0x6cc71e], ["Red", 0xe3211c], ["Blue", 0x1c62e8], ["Yellow", 0xffc800], ["White", 0xf4f6fa]];
+const tag = $("#part");
+const PAINTS = [["Slate grey", 0x3b3c3f], ["Green", 0x6cc71e], ["Red", 0xe3211c], ["Blue", 0x1c62e8], ["Yellow", 0xffc800], ["White", 0xf4f6fa]];
 const garage = f => { if (world) { f(world.get("car")); world.wake(); } };
 PAINTS.forEach(([name, hex], i) => {
   const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", name + " paint"); b.setAttribute("aria-pressed", !i); b.style.setProperty("--paint", "#" + hex.toString(16));
   b.addEventListener("click", () => { [...$("#paints").children].forEach(o => o.setAttribute("aria-pressed", o === b)); garage(c => { c.paint = [(hex >> 16) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255]; }); }); $("#paints").append(b);
 });
-for (const [id, key, on, off] of [["#engine", "engine", "Stop the engine", "Start the engine"], ["#apart", "apart", "Rebuild it", "Take it apart"]])
-  $(id).addEventListener("click", e => garage(c => { c[key] = !c[key]; e.target.textContent = c[key] ? on : off; tag.hidden = true; $("#parts-hint").hidden = !world.get("car").apart; $("#about").classList.toggle("open", world.get("car").apart); }));
+$("#engine").addEventListener("click", e => garage(c => { c.engine = !c.engine; e.target.textContent = c.engine ? "Stop the engine" : "Start the engine"; }));
+// taking it apart, one layer at a time
+const LAYERS = [
+  ["Aero", "The wing, splitter, side skirts and diffuser press the car onto the road."],
+  ["Body panels", "Hood, doors, fenders, roof and bumpers. Much of it is carbon fiber to save weight."],
+  ["Glass and lights", "The windshield, windows and matrix LED headlights."],
+  ["Wheels and brakes", "Center-lock wheels, wide tires and drilled discs with yellow calipers."],
+  ["Cabin", "Carbon bucket seats, the dash and a steel roll cage."],
+  ["Suspension", "Springs, dampers and double wishbones hold each wheel against the road."],
+  ["Engine and gearbox", "A 4.0-liter flat-six behind the rear axle, with a throttle for every cylinder."],
+  ["Cooling, fuel and chassis", "The radiator, tank and frame that everything else bolts onto."],
+  ["Every piece", "All 102 parts at once, from the wing down to the frame."],
+];
+let layer = 0;
+function strip(n) {
+  layer = clamp(n, 0, LAYERS.length); const [name, say] = LAYERS[layer - 1] ?? ["", ""];
+  garage(c => { c.step = layer / LAYERS.length; }); $("#about").classList.toggle("open", layer > 0); $("#teardown").hidden = !layer; $("#apart").textContent = layer ? "Rebuild it" : "Take it apart";
+  $("#layer-name").textContent = layer ? `${layer} of ${LAYERS.length}: ${name}` : ""; $("#layer-say").textContent = say; $("#layer").value = layer; $("#layer").setAttribute("aria-valuetext", name || "Fully built"); $("#less").disabled = layer < 1; $("#more").disabled = layer >= LAYERS.length; tag.hidden = true;
+}
+$("#apart").addEventListener("click", () => strip(layer ? 0 : 1)); $("#more").addEventListener("click", () => strip(layer + 1)); $("#less").addEventListener("click", () => strip(layer - 1)); $("#layer").addEventListener("input", e => strip(+e.target.value));
 
 // name the part you point at or tap
-const tag = $("#part");
 function label(x, y) {
-  const name = world?.get("car").apart && at === 1 ? world.partAt(x, y) : ""; tag.hidden = !name; if (!name) return;
+  const name = world && layer && at === 1 ? world.partAt(x, y) : ""; tag.hidden = !name; if (!name) return;
   if (tag.textContent !== name) tag.textContent = name; tag.style.transform = `translate(${clamp(x + 16, 8, innerWidth - tag.offsetWidth - 8)}px,${Math.max(64, y - 46)}px)`;
 }
 let looking = 0;
-addEventListener("pointermove", e => { if (e.pointerType === "touch" || at !== 1 || e.buttons || !world?.get("car").apart) return; const off = e.target.closest(".copy,.bar"); cancelAnimationFrame(looking); looking = requestAnimationFrame(() => label(off ? -9999 : e.clientX, e.clientY)); });
+addEventListener("pointermove", e => { if (e.pointerType === "touch" || at !== 1 || e.buttons || !layer) return; const off = e.target.closest(".copy,.bar"); cancelAnimationFrame(looking); looking = requestAnimationFrame(() => label(off ? -9999 : e.clientX, e.clientY)); });
 addEventListener("scroll", () => { tag.hidden = true; }, { passive: true });
 
 /* ---------- Building site ---------- */
