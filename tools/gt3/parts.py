@@ -14,7 +14,7 @@ def mirror():
     for t in np.linspace(0,1,17):
         zz=.868+.245*t; e=np.sin(np.pi*np.clip(t*.93+.045,0,1))**.30; hy=.064*e*(1-.10*t); hx=.060*e*(1-.05*t); a=np.linspace(0,TAU,36,endpoint=False); c,s=np.cos(a),np.sin(a); xx=np.where(c>0,np.abs(c)**.75*1.25,-np.abs(c)**.42*.62)*hx; yy=np.sign(s)*np.abs(s)**.68*hy
         S.append(np.stack([.478-.075*t**1.4+xx,.952+.012*t+yy,np.full(36,zz)],-1))
-    m=[loft(S,"paint",ang=70)]; f=[]
+    a=np.linspace(0,TAU,36,endpoint=False); lo=np.flatnonzero(np.sin(a)<-.40); up=np.r_[np.arange(lo[-1],36),np.arange(0,lo[0]+1)]; m=[join([loft([q[up] for q in S],"paint",ang=70),loft([q[lo] for q in S],"gloss",ang=70)])]; f=[]
     H["mirrorglass"]=copy(plate(smooth([(-.105,-.030),(-.09,.042),(0,.050),(.09,.042),(.102,-.01),(.07,-.045),(-.06,-.047)],n=60),0,.004,"zy","chrome",.001),(.3925,.955,.992)); H["mirrorglass"].V[:,0]-=(H["mirrorglass"].V[:,2]-.992)*.33
     foot=[np.column_stack([rrect(.150-.03*t,.044,.018,4)[:,0]+.475-.005*t,np.full(20,.862+.050*t),rrect(.150,.044-.006*t,.018,4)[:,1]+.835+.115*t]) for t in np.linspace(0,1,8)]
     H["mirrorfoot"]=loft(foot,"gloss",ang=60); return m[0]
@@ -26,12 +26,12 @@ P_=spline([(-.196,.703,.880),(-.215,.706,.897),(-.30,.716,.907),(-.39,.727,.903)
 # --- lamps: projector, light blades and a ring
 def lampcore():
     # one projector in the middle and a light in each corner, set into a dark housing
-    c=np.array([1.668,.672,.672]); ax=lambda m:turn(m,24,"z")
+    c=np.array([1.680,.668,.662]); ax=lambda m:turn(turn(m,24,"z"),-10,"y")
     H["projector"]=copy(ax(join([lathe([(.047,-.045),(.049,-.004),(.046,.004),(.041,.004),(.038,-.004),(.036,-.040)],mat="chrome",seg=48,axis="x"),lathe([(.060,-.045),(.060,-.020),(.052,-.014),(.050,-.045)],mat="gloss",seg=48,axis="x")])),c)
-    H["bulb"]=copy(ax(lathe([(.0365*np.cos(a),-.006+.022*np.sin(a)) for a in np.linspace(0,np.pi/2,12)],mat="lamp",seg=40,axis="x")),c)
+    H["bulb"]=copy(ax(lathe([(.0365*np.cos(a),-.006+.022*np.sin(a)) for a in np.linspace(0,np.pi/2,12)],mat="lens",seg=40,axis="x")),c)
     B_=[]; E_=[]
-    for dy,dz in ((.058,-.060),(.058,.060),(-.060,-.060),(-.060,.060)):
-        q=np.array([-.010,dy,dz]); E_.append(copy(ax(lathe([(.027,-.030),(.0275,.002),(.025,.006),(.0215,.004),(.019,-.008)],q,"x","chrome",32)),c)); B_.append(copy(ax(lathe([(.0195*np.cos(a),-.007+.011*np.sin(a)) for a in np.linspace(0,np.pi/2,8)],q,"x","lamp",28)),c))
+    for dy,dz in ((.050,-.052),(.050,.052),(-.052,-.052),(-.052,.052)):
+        q=np.array([-.010+(.030 if dy<0 else 0)+(.016 if dz<0 else 0),dy,dz]); E_.append(copy(ax(lathe([(.027,-.030),(.0275,.002),(.025,.006),(.0215,.004),(.019,-.008)],q,"x","metal",32)),c)); B_.append(copy(ax(lathe([(.0195*np.cos(a),-.007+.011*np.sin(a)) for a in np.linspace(0,np.pi/2,8)],q,"x","lamp",28)),c))
     H["ledhousing"]=join(E_); H["ledbars"]=join(B_)
 lampcore()
 # --- wipers, washer
@@ -42,8 +42,8 @@ W["wiperL"]=join(w[2:]); W["wiperR"]=join(w[:2])
 # --- splitter, skirts, side blades, diffuser
 def lip(pts,y0,y1,back,mat="satin",half=True):
     q=smooth(pts,False,70); q=np.vstack([q*[1,-1],q[::-1]])[::1] if False else np.vstack([q[::-1]*[1,-1],q[1:]]); inner=np.array([(back,q[-1][1]),(back,q[0][1])]); return plate(np.vstack([q,inner]),y0,y1,"xz",mat,.003)
-E1=[(2.225,0),(2.217,.24),(2.182,.42),(2.100,.61),(1.98,.765),(1.86,.86),(1.74,.92),(1.625,.945)]
-W["splitter"]=join([lip(E1,.146,.158,1.60),lip([(a-.022,b*.985) for a,b in E1],.170,.177,1.70)])
+E1=[(2.200,0),(2.193,.24),(2.162,.42),(2.085,.61),(1.97,.765),(1.858,.86),(1.74,.92),(1.625,.945)]
+W["splitter"]=lip(E1,.140,.168,1.60)
 H["sideblade"]=plate(smooth([(.885,.50),(.785,.515),(.748,.46),(.738,.30),(.74,.14),(.905,.125),(.880,.22),(.872,.36)],corners=(0,1,4,5),n=60),.905,.922,"xy","satin",.004)
 H["skirtblade"]=plate(smooth([(.80,.80),(.80,.945),(.60,.962),(0,.955),(-.55,.962),(-.76,.945),(-.80,.80)],corners=(0,1,5,6),n=60),.122,.136,"xz","satin",.004)
 H["skirtfin"]=sweep(spline([(.76,.150,.905),(.55,.185,.915),(.42,.200,.915),(-.45,.180,.918),(-.62,.205,.918),(-.76,.215,.915)],40),rrect(.006,.022,.002,2),"gloss",fixed=True)
@@ -76,13 +76,11 @@ H["drs"]=join([box(-1.945,1.274,ZN,.075,.034,.032,"black"),tube([(-1.955,1.267,Z
 H["neckbolts"]=join([lathe([(0,.0035),(.007,.0035),(.007,-.0005)][::-1],(a,b,ZN+.0088),"z","metal",12) for a,b in ((-1.853,1.285),(-1.945,1.313),(-2.045,1.318),(-1.60,1.02),(-1.70,1.15))])
 # --- roof fins
 L=U.lift([(xx,.452+.02*np.clip((-xx-.55)/.4,0,1)) for xx in np.linspace(-.50,-.93,16)],"top"); r=np.sin(np.linspace(0,1,16)**.7*np.pi*.62); H["rooffin"]=loft([np.array([p+[0,-.004,-.007],p+[0,.036*k,-.003],p+[0,.036*k,.003],p+[0,-.004,.007]]) for p,k in zip(L,r)],"gloss",ang=30)
-# --- hood lips that lift the air out of the nostrils, and their ducts
-def ramp(u,v):
-    zz=.095+.225*v+.01*u; xx=1.835-.19*u; top=np.interp(xx,[1.2,1.4,1.68,1.835,1.93],[.815,.783,.720,.688,.652]); return np.stack([xx,top+.016*np.sin(np.clip(u*1.2,0,1)*np.pi)*(1-u)-.075*u**1.6,zz],-1)
-H["ramp"]=sheet(ramp,np.linspace(0,1,14),np.linspace(0,1,10),"paint")
-wl=U.cut(sd["nostril"]-.034,0,0,"black"); d=np.clip((1.84-wl.V[:,0])/.5,0,1); wl.V=wl.V-[0,1,0]*(.085+.03*np.sin(d*np.pi))[:,None]; H["nostrilwell"]=wl
+# --- fins under the hood blades, swept back towards the outside
 F_=[]
-for k,xx in enumerate((1.55,1.42)): F_.append(sheet(lambda u,v,xx=xx:np.stack([xx-.055*u,np.interp(xx,[1.38,1.6],[.785,.74])-.012-.065*u,.17+.05*(1.6-xx)/.2+(.19-.06*(1.6-xx)/.2)*v],-1),np.linspace(0,1,5),np.linspace(0,1,6),"gloss"))
+for k,xx in enumerate((1.640,1.545,1.450)):
+    hy=np.interp(xx,[1.38,1.68],[.812,.742])
+    F_.append(sheet(lambda u,v,xx=xx,hy=hy:np.stack([xx-.030*u-.075*v+.02*u*v,hy-.004-.062*u-.030*v**2,.158+.012*u+.105*v*(1-.35*u)],-1),np.linspace(0,1,6),np.linspace(0,1,9),"satin",two=.005))
 H["vanes"]=join(F_)
 
 # --- lettering, laid onto the bodywork
@@ -119,7 +117,7 @@ def frontplate():
 fp,c_=frontplate(); W["frontplate"]=copy(turn(fp,8,"z"),c_); W["platebracket"]=copy(turn(plate(rrect(.40,.085,.01,3),-.045,-.004,"zy","black",.004),8,"z"),c_)
 sp=P.pop("stripe")
 for n_,sg in (("L",1),("R",-1)):
-    W["gt3"+n_]=join([sp if sg>0 else flip(sp),sideletters("GT3 RS",-.575,.528,.312,.112,"accent",.0019,.012,sg),sideletters("GT3 RS",-.575,.528,.312,.112,"paint",.0028,-.012,sg)])
+    W["gt3"+n_]=join([sp if sg>0 else flip(sp),sideletters("GT3 RS",-.585,.535,.304,.126,"accent",.0019,.012,sg),sideletters("GT3 RS",-.585,.535,.304,.126,"paint",.0028,-.012,sg)])
 W["fuelflap"]=flip(join([W0["fuelflap"],W0["fuelgap"]]))
 # a simple shield on the nose
 p0,n0=[np.array(q) for q in U.bvh.ray_cast((1.985,3,0),(0,-1,0))[:2]]; n0=n0 if n0[1]>0 else -n0; p0=P['hood'].V[np.argmin(np.linalg.norm(P['hood'].V*[1,0,1]-[1.985,0,0],axis=1))]*[1,1,0]+n0*.0045; fw=np.array([n0[1],-n0[0],0]); sd3=np.array([0,0,1.])

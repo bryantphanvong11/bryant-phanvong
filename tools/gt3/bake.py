@@ -44,5 +44,5 @@ print("ao",round(time.time()-t,1),A.mean(),B.mean())
 
 from scipy.sparse import coo_matrix
 E=np.vstack([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]); M_=coo_matrix((np.ones(2*len(E)),(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),shape=(len(V),len(V))).tocsr(); d=np.maximum(1,np.asarray(M_.sum(1)).ravel())
-for _ in range(6): A=.4*A+.6*(M_@A)/d; B=.4*B+.6*(M_@B)/d
+for _ in range(12): A=.4*A+.6*(M_@A)/d; B=.4*B+.6*(M_@B)/d
 np.stack([A,B],-1).astype("<f4").tofile("e_a.bin"); np.savez("bake.npz",SH=SH,P=P,up=up,gx=gx,X=np.vstack([q[0] for q in SEE]),c=np.concatenate([q[1] for q in SEE]),seen=sum(q[2] for q in SEE))

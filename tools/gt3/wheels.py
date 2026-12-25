@@ -15,13 +15,13 @@ def wheel(front):
     L=[(rim-.006,-.016),(rim+.002,-.010),(rim+.004,-.003),(rim+.001,.0015),(rim-.004,.001),(rim-.0075,-.004),(rim-.010,-.014),(rim-.013,-.03),(rim-.022,-.06),(rim-.03,-.11),(rim-.028,-w+.05),(rim-.014,-w+.012),(rim-.008,-w+.004),(rim+.001,-w+.004),(rim+.001,-w+.02),(rim-.018,-w+.06),(rim-.022,-.11),(rim-.012,-.05)]
     rimm=[lathe(L,mat="accent",seg=140,closed=True)]
     z0,zr=-.062,-.007
+    # seven stems leave the hub and each forks into two on the way out
+    half=np.pi/14; fork=.40; prof=lambda t:z0+(zr-z0)*(.10*t+.90*t**2.2); sec=np.array([(-.0084,0),(-.0040,.0004),(0,-.0026),(.0040,.0004),(.0084,0),(.0104,-.020),(.0060,-.027),(-.0060,-.027),(-.0104,-.020)])
     def arm(sg):
-        t=np.linspace(0,1,22); rr=.040+(rim-.009-.040)*t; d=np.radians(180/14)*sg*np.clip((t-.26)/.74,0,1)**.86; zz=z0+(zr-z0)*(.12*t+.88*t**2.6); th=d
-        P=np.stack([np.cos(th)*rr,np.sin(th)*rr,zz],-1); sec=np.array([(-.0068,0),(-.0052,.0018),(.0052,.0018),(.0068,0),(.0082,-.022),(.005,-.026),(-.005,-.026),(-.0082,-.022)])
-        k=np.stack([1.65-.75*np.minimum(1,t*1.6)+.35*np.clip((t-.9)/.1,0,1),1.5-.75*t],-1); return sweep(P,sec,"accent",up=(0,0,1),scale=k,fixed=True)
-    A=join([arm(1),arm(-1)])
-    # web that ties each pair together near the hub
-    web=plate([(.03,-.018),(.105,-.0125),(.128,-.004),(.128,.004),(.105,.0125),(.03,.018)],-.093,-.066,mat="accent",bev=.003); A=join([A,web])
+        t=np.linspace(fork-.05,1,16); rr=.040+(rim-.009-.040)*t; th=half*.94*sg*np.clip((t-fork+.04)/(1.0-fork+.04),0,1)**.92; k=np.stack([.92-.22*np.clip((t-fork)/.3,0,1)+.55*np.clip((t-.90)/.10,0,1),1.16-.40*t],-1)
+        return sweep(np.stack([np.cos(th)*rr,np.sin(th)*rr,prof(t)],-1),sec,"accent",up=(0,0,1),scale=k,fixed=True)
+    t=np.linspace(0,fork+.03,9); rr=.040+(rim-.009-.040)*t; stem=sweep(np.stack([rr,0*rr,prof(t)],-1),sec,"accent",up=(0,0,1),scale=np.stack([2.35-1.15*np.clip(t/(fork+.03),0,1)**.8,1.45-.30*t/fork],-1),fixed=True)
+    A=join([stem,arm(1),arm(-1)])
     rimm+=[turn(A,k*360/7+(90 if front else 77)) for k in range(7)]
     rimm+=[lathe([(0,-.10),(.060,-.10),(.064,-.092),(.060,-.066),(.052,-.060),(.0,-.060)],mat="accent",seg=70)]
     G["rim"]=join(rimm)

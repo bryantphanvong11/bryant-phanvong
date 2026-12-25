@@ -9,9 +9,9 @@ stage(0,[
  ("Front splitter","splitter",(1.02,-.16,0)),("Front wheel-arch blade","blade",(.80,.05,.55)),("Side blade","sideblade",(.15,-.02,1.0)),("Side skirt","skirt skirtblade skirtfin",(0,-.18,.70)),("Underbody diffuser","diffuser",(-.92,-.20,0)),
  ("Inner diffuser fins","dfin0 dfin1",(-1.16,-.12,.03)),("Outer diffuser fins","dfin2 dfin3",(-1.16,-.12,.15)),("Roof fin","rooffin",(-.1,1.36,.10))])
 stage(1,[
- ("Hood","hood",(.62,.86,0)),("Hood air ramp","ramp",(.72,.62,.10)),("Hood outlet","nostrilwell vanes",(.60,.42,.10)),("Crest","crest",(1.02,1.02,0)),
+ ("Hood","hood",(.62,.86,0)),("Hood outlet lip and blade","ventlip ventblade",(.70,1.04,.12)),("Hood outlet","ventmesh ventwall vanes",(.60,.42,.10)),("Crest","crest",(1.02,1.02,0)),
  ("Front bumper","nose",(.92,.0,0)),("Air intake surround","mouth",(1.22,-.03,0)),("Radiator grille","grille grilleframe",(1.52,-.05,0)),("Front plate","frontplate platebracket",(1.55,.22,0)),
- ("Engine cover","lid",(-.62,.92,0)),("Engine cover mesh","lidmesh lidslats",(-.62,.70,0)),("Ducktail","ducktail",(-1.02,.66,0)),
+ ("Engine cover","lid lidtop",(-.62,.92,0)),("Engine cover mesh","lidmesh lidslats",(-.62,.70,0)),("Ducktail","ducktail",(-1.02,.66,0)),
  ("Rear bumper","tail",(-.95,.08,0)),("Lower rear bumper","lower recess towrear",(-1.22,-.02,0)),("Wheel-arch flare","flare",(-.62,-.02,.55)),("Bumper cavity","diffback",(-.70,-.10,0)),("Rear plate","plate platebluepatch platetext",(-1.62,.02,0)),])
 stage(2,[
  ("Front fender","fender archF",(.38,.30,.78)),("Fender vents","louvrewell fin1 fin2",(.30,.52,.62)),("Fuel flap","fuelflap",(.18,.62,-1.10)),

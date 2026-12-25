@@ -44,7 +44,7 @@ void main(){
   vec4 a=A[m], b=B[m]; float kind=b.z; if(kind>8.5){ f=vec4(0.,0.,0.,ao*.72*show); return; }
   if(hash(floor(o*20.))>show*1.02) discard;
   vec3 V=normalize(eye-w), N=normalize(nn), c=a.rgb; float rough=a.a, metal=b.x, coat=b.y, open=ao, bend=min(.5,length(fwidth(N))*.55); rough=min(1.,rough+bend); bool back=!gl_FrontFacing&&kind!=3.;
-  if(kind>.5&&kind<1.5) c=kind>1.1?accent:paint;
+  if(kind>.5&&kind<1.5){ c=kind>1.1?accent:paint; open=.28+.72*ao; }
   if(back){ N=-N; c=vec3(.012); rough=.7; metal=0.; coat=0.; kind=0.; open=.5+.3*ao; } else if(dot(N,V)<0.) N=normalize(N-V*dot(N,V)*1.02);
   float nv=max(dot(N,V),.001), sp=clamp(pow(nv+open,exp2(-5.*rough-1.))-1.+open,0.,1.); vec3 R=reflect(-V,N);
   if(kind>1.5&&kind<2.5){ // woven carbon under lacquer

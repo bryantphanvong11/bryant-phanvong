@@ -100,6 +100,9 @@ h1 .row,h1>span{display:block}
 #teardown[hidden]{display:none}
 #layer-name{font-weight:800;font-size:clamp(1.25rem,1.7vw,1.6rem);line-height:1.2}
 #layer-say{min-height:3em}
+.rev{touch-action:none;user-select:none;-webkit-user-select:none}
+.rev[hidden]{display:none}
+.rev.held{background:#ff3b2f!important;color:#0b0d14!important}
 .steps-row{display:flex;align-items:center;gap:14px}
 .steps-row button{min-height:44px;min-width:76px;border:2px solid var(--fg);border-radius:6px;background:var(--bg);font-weight:700}
 .steps-row button:disabled{opacity:.4;cursor:default}

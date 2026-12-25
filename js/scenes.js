@@ -110,9 +110,9 @@ export function car() {
   for (let i = 0; i < puffs; i++) { out.push([-2.4 * U, -0.33 * U, 0, 0.1, 0x9aa3b8]); meta.push({ puff: i }); }
   const start = rgb(0xc9ced3), red = rgb(0xb80a14), o = pack(out, 11.9, 5.6, { paint: start, wheels: red, trim: [...red], engine: false, step: 0, push: 0.3, solid: "car", open: 0, rev: 0, spin: 0, shown: [...start] }), P0 = o.P.slice(), paint = [...start]; let rev = 0, spin = 0;
   o.tick = (t, q, dt, idle, still) => {
-    const g = still ? 1 : Math.min(1, dt * 5); rev += ((o.engine ? 1 : 0) - rev) * g; spin -= dt * rev * 17; for (let k = 0; k < 3; k++) { paint[k] += (o.paint[k] - paint[k]) * g; o.trim[k] += (o.wheels[k] - o.trim[k]) * g; }
+    const g = still ? 1 : Math.min(1, dt * 5); rev += ((o.engine ? 1 + (o.foot || 0) * 1.6 : 0) - rev) * g; spin -= dt * rev * 17; for (let k = 0; k < 3; k++) { paint[k] += (o.paint[k] - paint[k]) * g; o.trim[k] += (o.wheels[k] - o.trim[k]) * g; }
     // each step of the teardown gets the same share of the way
-    const gap = o.step - o.open; o.open += still ? gap : Math.sign(gap) * Math.min(Math.abs(gap), dt * Math.max(0.07, Math.abs(gap) * 0.7)); o.rev = rev; o.spin = spin; o.shown = paint;
+    const gap = o.step - o.open; o.open += still ? gap : Math.sign(gap) * Math.min(Math.abs(gap), dt * Math.max(0.07, Math.abs(gap) * 0.7)); o.rev = Math.min(1, rev); o.spin = spin; o.shown = paint;
     const at = o.open * STEPS, i0 = Math.min(STEPS - 1, Math.floor(at)), f = at - i0; o.w = lerp(FRAME[i0][0], FRAME[i0 + 1][0], f); o.h = lerp(FRAME[i0][1], FRAME[i0 + 1][1], f);
     const c = Math.cos(spin), s = Math.sin(spin), hum = Math.sin(t * 70) * 0.012 * rev;
     for (let i = 0; i < o.n; i++) { const m = meta[i], j = i * 3;

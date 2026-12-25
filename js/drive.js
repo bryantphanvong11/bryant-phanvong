@@ -3,6 +3,8 @@ import { studio, loadModel, lin } from "./model.js";
 import { SHAPES } from "./shapes.js";
 import { SUN, AIR, OUTDOORS, SKY_VS, SKY_FS } from "./sky.js";
 import { layout, solids, newCar, step, chauffeur, HALF } from "./track.js";
+import { speaker, ignition } from "./sound.js";
+import { gearbox, IDLE } from "./gearbox.js";
 import { HOUSE, GRID, encode, decode, where, timeAt, race } from "./ghost.js";
 import { rgb, seeded, TAU, lerp } from "./kit.js";
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), $ = s => document.querySelector(s);
@@ -54,14 +56,6 @@ function lens(eye, look, fov, asp) {
   const f = norm(eye.map((v, k) => v - look[k])), r = norm(cross([0, 1, 0], f)), u = cross(f, r), g = 1 / Math.tan(fov / 2), n = 0.25, F = 2200;
   const V = new Float32Array([r[0], u[0], f[0], 0, r[1], u[1], f[1], 0, r[2], u[2], f[2], 0, -dot(r, eye), -dot(u, eye), -dot(f, eye), 1]), P = new Float32Array([g / asp, 0, 0, 0, 0, g, 0, 0, 0, 0, -(F + n) / (F - n), -1, 0, 0, -2 * F * n / (F - n), 0]);
   return { vp: mul(P, V), r, u, f, k: [asp / g, 1 / g] };
-}
-
-/* ---------- The engine note: three pulses a turn, like a flat-six ---------- */
-function motor() {
-  const A = new AudioContext(), out = A.createGain(), low = A.createBiquadFilter(), hiss = A.createGain(); out.gain.value = 0; low.type = "lowpass"; low.Q.value = 1.4; low.connect(out); out.connect(A.destination); hiss.gain.value = 0;
-  const parts = [["sawtooth", 1, 0.30], ["square", 0.5, 0.16], ["sawtooth", 2.01, 0.12], ["triangle", 0.25, 0.22]].map(([type, x, g]) => { const o = A.createOscillator(), v = A.createGain(); o.type = type; v.gain.value = g; o.connect(v); v.connect(low); o.start(); return [o, x]; });
-  const buf = A.createBuffer(1, A.sampleRate, A.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const n = A.createBufferSource(), band = A.createBiquadFilter(); band.type = "bandpass"; band.frequency.value = 900; n.buffer = buf; n.loop = true; n.connect(band); band.connect(hiss); hiss.connect(A.destination); n.start();
-  return { set(rpm, gas, skid, on) { const t = A.currentTime, f = rpm / 20; for (const [o, x] of parts) o.frequency.setTargetAtTime(f * x, t, 0.03); low.frequency.setTargetAtTime(500 + gas * 2600 + rpm * 0.22, t, 0.05); out.gain.setTargetAtTime(on ? 0.05 + gas * 0.07 : 0, t, 0.06); hiss.gain.setTargetAtTime(on ? skid * 0.10 : 0, t, 0.06); }, stop() { A.close(); }, wake() { A.resume(); } };
 }
 
 /* ---------- The game ---------- */
@@ -128,7 +122,7 @@ async function make(box, stops, calm, onclose, say) {
 
   /* controls */
   const keys = new Set(), touch = { go: 0, turn: 0, hand: false }, KEY = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", Space: "hand" };
-  let running = false, raf = 0, prev = 0, time = 0, auto = null, viewKind = 0, sound = null, loud = false, near = null, moved = false, paint = [0.83, 0.85, 0.87], trim = [0.72, 0.04, 0.08], show = [...paint], scale = Math.min(devicePixelRatio || 1, 1.6), slow = 0, lap = null, best = +(localStorage.getItem("gt3-lap") || 0), lastI = car.i, passed = 0, cam = { x: 0, y: 3, z: 0, h: car.h, fov: 0.95 }, shown = "", gear = 1, W = 1, H = 1, spare = 0, finished = false, orbit = 0;
+  let running = false, raf = 0, prev = 0, time = 0, auto = null, viewKind = 0, sound = null, loud = false, near = null, moved = false, paint = [0.83, 0.85, 0.87], trim = [0.72, 0.04, 0.08], show = [...paint], scale = Math.min(devicePixelRatio || 1, 1.6), slow = 0, lap = null, best = +(localStorage.getItem("gt3-lap") || 0), lastI = car.i, passed = 0, cam = { x: 0, y: 3, z: 0, h: car.h, fov: 0.95 }, shown = "", drive = gearbox(), key = null, vWas = 0, pull = 0, hitWas = 0, W = 1, H = 1, spare = 0, finished = false, orbit = 0;
   // racing: against a friend's link if there is one, then the house ghost, then your own best lap once that is quicker
   const house = decode(HOUSE.code, road.L), mine = () => decode(localStorage.getItem("gt3-race") || "", road.L); let duel = null, dared = null, shade = 0, haunt = null, fresh = false;
   const rival = () => { const own = mine(); if (dared) return { lap: dared, name: "the challenger" }; return own && own.time < house.time ? { lap: own, name: "your best lap" } : { lap: house, name: HOUSE.name }; };
@@ -144,12 +138,14 @@ async function make(box, stops, calm, onclose, say) {
   const VIEWS = ["Behind the car", "Close up", "From the hood", "From the front"], view = () => { viewKind = (viewKind + 1) % VIEWS.length; cam.snap = true; $("#drive-cam").setAttribute("aria-label", "Change view. Now: " + VIEWS[viewKind].toLowerCase()); };
   $("#drive-cam").addEventListener("click", view); $("#drive-next").addEventListener("click", () => { if (auto !== null) { auto = null; steerButton(); } else nextStop(); }); $("#drive-reset").addEventListener("click", reset);
   $("#drive-race").addEventListener("click", () => duel ? quit() : line());
-  $("#drive-sound").addEventListener("click", e => { loud = !loud; if (loud) { try { sound ??= motor(); sound.wake(); } catch { loud = false; } } e.currentTarget.textContent = loud ? "Sound: on" : "Sound: off"; e.currentTarget.setAttribute("aria-pressed", loud); });
+  // sound stays off until somebody asks for it, and the choice is remembered
+  const noise = on => { loud = on; if (on) { try { sound ??= speaker(); sound.wake(); key = ignition(); drive.rpm = IDLE; } catch { loud = false; } } else sound?.hush(); const b = $("#drive-sound"); b.textContent = loud ? "Sound: on" : "Sound: off"; b.setAttribute("aria-pressed", loud); };
+  $("#drive-sound").addEventListener("click", () => { noise(!loud); try { localStorage.setItem("gt3-sound", loud ? "on" : "off"); } catch { /* private window */ } });
   box.querySelectorAll("[data-hold]").forEach(b => { const [k, v] = b.dataset.hold.split(":"), val = k === "hand" ? true : +v, off = k === "hand" ? false : 0; b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture(e.pointerId); touch[k] = val; b.classList.add("held"); moved = true; if (auto !== null) { auto = null; steerButton(); } }); for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(t, () => { if (touch[k] === val) touch[k] = off; b.classList.remove("held"); }); b.addEventListener("contextmenu", e => e.preventDefault()); });
-  box.addEventListener("close", () => { if (duel) quit(); dared = null; running = false; cancelAnimationFrame(raf); raf = 0; keys.clear(); Object.assign(touch, { go: 0, turn: 0, hand: false }); sound?.set(900, 0, 0, false); const go = box.returnValue; box.returnValue = ""; onclose?.(go); });
+  box.addEventListener("close", () => { if (duel) quit(); dared = null; running = false; cancelAnimationFrame(raf); raf = 0; keys.clear(); Object.assign(touch, { go: 0, turn: 0, hand: false }); sound?.hush(); const go = box.returnValue; box.returnValue = ""; onclose?.(go); });
   // after a mouse click the keys belong to the car again
   box.addEventListener("click", e => { if (e.detail && e.target.closest(".d-top button")) canvas.focus({ preventScroll: true }); });
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { keys.clear(); sound?.set(900, 0, 0, false); } });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { keys.clear(); sound?.hush(); } });
 
   /* what you see around the edges */
   const map = $("#drive-map"), mx = map.getContext("2d"), toMap = (x, z) => [(x + 205) / 420 * 200, (z + 140) / 380 * 181];
@@ -190,8 +186,15 @@ async function make(box, stops, calm, onclose, say) {
     if (sliding && !car.grass) { if (lastWheel) wheels.forEach(([x, z], k) => { const [a, b] = lastWheel[k], dx = x - a, dz = z - b, l = Math.hypot(dx, dz); if (l < 0.05 || l > 6) return; const nx = -dz / l * 0.15, nz = dx / l * 0.15, al = clamp((car.slip - 3) / 5) * 0.55, v = (px, pz) => [px, 0.012, pz, al]; const q = [v(a + nx, b + nz), v(a - nx, b - nz), v(x + nx, z + nz), v(x + nx, z + nz), v(a - nx, b - nz), v(x - nx, z - nz)].flat(); skid.set(q, nextMark * 24); gl.bindBuffer(gl.ARRAY_BUFFER, skids.b); gl.bufferSubData(gl.ARRAY_BUFFER, nextMark * 96, skid, nextMark * 24, 24); nextMark = (nextMark + 1) % (MARKS * 2); }); lastWheel = wheels; } else lastWheel = null;
     if (!calm && ((sliding && car.slip > 4) || (car.grass && Math.abs(car.v) > 9))) for (const [x, z] of wheels) if (Math.random() < gap * 34) throw_(x, 0.3, z, car.vx * 0.25 + (Math.random() - 0.5) * 2, 0.9 + Math.random(), car.vz * 0.25 + (Math.random() - 0.5) * 2, car.grass ? 0.16 : 0.34, 0.8 + Math.random() * 0.5, car.grass ? [0.36, 0.33, 0.16] : [0.86, 0.86, 0.9], car.grass ? 9 : -0.6);
     let n = 0; for (const b of pool) { if (b.life <= 0) continue; b.life -= gap; b.vy -= b.g * gap; b.x += b.vx * gap; b.y += b.vy * gap; b.z += b.vz * gap; if (b.y < b.size / 2 && b.g > 0) { b.y = b.size / 2; b.vy *= -0.35; b.vx *= 0.6; b.vz *= 0.6; } if (b.life <= 0) continue; const s = b.size * (b.g < 0 ? 1.5 - b.life / b.full : Math.min(1, b.life * 2.5)); bits.a.set([b.x, b.y, b.z, s, s, s, ...b.c], n++ * 9); } if (n || bits.n) bits.send(n);
-    const v = Math.abs(car.v), tops = [0, 13, 21, 30, 39, 49, 62, 80]; while (gear < 7 && v > tops[gear] * 0.98) gear++; while (gear > 1 && v < tops[gear - 1] * 0.80) gear--; const rpm = clamp(1000 + v / tops[gear] * 7900, 1000, 9000); sound?.set(rpm + (v < 2 ? car.gas * 2500 : 0), car.gas, sliding ? clamp(car.slip / 9) : 0, loud && running);
-    $("#drive-speed").textContent = Math.round(v * 2.237); $("#drive-gear").textContent = car.v < -0.5 ? "R" : gear; $("#drive-lap").textContent = duel ? `Race ${clock(Math.max(0, duel.run.t))}` : lap === null ? "" : `Lap ${clock(lap)}`; $("#drive-best").textContent = duel ? `Ghost ${clock(duel.run.lap.time)}` : best ? `Best ${clock(best)}` : ""; drawMap();
+    const v = Math.abs(car.v); pull += ((v - vWas) / Math.max(gap, 0.004) - pull) * Math.min(1, gap * 10); vWas = v;
+    // on the grid, or on the handbrake, the engine revs freely. where the car brakes for a bend by itself, the engine lifts too
+    const held = duel && duel.run.t < 0, foot = held ? (keys.has("up") || touch.go > 0 ? 1 : 0) : pull < -3.5 && v > 6 ? 0 : car.gas; drive.step(car.v, foot, Math.max(car.brake, pull < -3.5 && v > 6 ? 0.8 : 0), gap, held || (v < 1 && keys.has("hand")));
+    if (sound && loud && running) {
+      if (key) { key.step(gap); if (!key.busy || (foot && !key.starter)) { if (key.rpm > drive.rpm) drive.rpm = key.rpm; key = null; } }
+      if (drive.shifted) sound.shift(drive.shifted > 0 ? 50 : 75); if (car.hit > hitWas + 0.05) sound.thud(clamp(v / 22, 0.25, 1));
+      sound.set({ on: 1, rpm: key ? key.rpm : drive.rpm, load: key ? key.load ?? 0 : drive.load * (held && drive.rpm > 6000 ? 0.5 : 1), starter: key ? key.starter : 0, speed: v, whine: drive.rpm / 60 * 29, skid: sliding && !car.grass ? clamp((car.slip - 2.6) / 7) : 0, grass: car.grass ? 1 : 0, inside: [0.15, 0.25, 0.85, 0][viewKind] });
+    } hitWas = car.hit;
+    $("#drive-speed").textContent = Math.round(v * 2.237); $("#drive-gear").textContent = drive.gear < 0 ? "R" : drive.gear; $("#drive-lap").textContent = duel ? `Race ${clock(Math.max(0, duel.run.t))}` : lap === null ? "" : `Lap ${clock(lap)}`; $("#drive-best").textContent = duel ? `Ghost ${clock(duel.run.lap.time)}` : best ? `Best ${clock(best)}` : ""; drawMap();
     // the camera trails behind, swings wide in a slide and circles the car when it is parked
     const parked = v < 0.4 && !car.gas; orbit = calm ? 0 : parked && moved && near ? orbit + gap * 0.16 : orbit * Math.exp(-gap * 3); if (orbit > Math.PI) orbit -= TAU; const kind = viewKind, lag = 1 - Math.exp(-gap * (cam.snap ? 999 : 5.2)); let dh = car.h - cam.h; dh -= Math.round(dh / TAU) * TAU; cam.h += dh * lag; cam.snap = false; const h = cam.h + orbit, bump = calm ? 0 : car.hit * 0.25 * Math.sin(time * 60), quick = calm ? 0 : clamp(v / 60);
     const spec = [[-6.3 - quick * 0.9, 2.05, 0, 1.0], [-4.3, 1.15, 0, 0.72], [0.78, 1.12, 0, 1.0], [5.6, 1.25, 1.7, 0.7]][kind], tight = kind === 2 ? car.h : h; const cc = Math.cos(tight), ss = Math.sin(tight); let ex = car.x + cc * spec[0] - ss * spec[2], ez = car.z + ss * spec[0] + cc * spec[2]; cam.eye = [ex, spec[1] + bump, ez]; const ahead = kind === 2 ? 20 : kind === 3 ? 0 : 2.6 * (1 - Math.min(1, Math.abs(orbit))); cam.look = [car.x + cc * ahead, kind === 2 ? 0.9 : spec[3], car.z + ss * ahead]; cam.fov += ((kind === 1 ? 0.72 : 0.86) + quick * 0.26 - cam.fov) * Math.min(1, gap * 3);
@@ -226,6 +229,6 @@ async function make(box, stops, calm, onclose, say) {
   say("");
   return {
     car, road, stands, tick, draw, view, nextStop, line, get duel() { return duel; }, get haunt() { return haunt; }, get cam() { return cam; }, set auto(v) { auto = v; }, get auto() { return auto; }, keys, input,
-    start(p, challenge, t) { if (t) trim = [...t]; dared = challenge ? decode(challenge, road.L) : null; fresh = !!dared; paint = [...p]; show = [...p]; running = true; size(); steerButton(); prev = performance.now(); cam.snap = true; say(""); map.width = map.height = 0; const d = Math.min(2, devicePixelRatio || 1); map.width = 200 * d; map.height = 181 * d; if (!raf) raf = requestAnimationFrame(frame); $("#drive-view").focus({ preventScroll: true }); }, pause() { running = false; cancelAnimationFrame(raf); raf = 0; },
+    start(p, challenge, t) { if (t) trim = [...t]; if (localStorage.getItem("gt3-sound") === "on") noise(true); dared = challenge ? decode(challenge, road.L) : null; fresh = !!dared; paint = [...p]; show = [...p]; running = true; size(); steerButton(); prev = performance.now(); cam.snap = true; say(""); map.width = map.height = 0; const d = Math.min(2, devicePixelRatio || 1); map.width = 200 * d; map.height = 181 * d; if (!raf) raf = requestAnimationFrame(frame); $("#drive-view").focus({ preventScroll: true }); }, pause() { running = false; cancelAnimationFrame(raf); raf = 0; },
   };
 }

@@ -1,3 +1,4 @@
+import { parked } from "./sound.js";
 import { N } from "./shapes.js";
 import { start } from "./blocks.js";
 import { PLACES } from "./scenes.js";
@@ -99,7 +100,11 @@ PAINTS.forEach(([name, hex, wheels], i) => {
   const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", name + " paint"); b.setAttribute("aria-pressed", !i); b.style.setProperty("--paint", "#" + hex.toString(16));
   b.addEventListener("click", () => { [...$("#paints").children].forEach(o => o.setAttribute("aria-pressed", o === b)); garage(c => { c.paint = split(hex); c.wheels = split(wheels); }); }); $("#paints").append(b);
 });
-$("#engine").addEventListener("click", e => garage(c => { c.engine = !c.engine; e.target.textContent = c.engine ? "Stop the engine" : "Start the engine"; }));
+// starting it makes a sound, and holding the second button revs it
+const motor = parked(() => at === 1 && !document.hidden && !root.classList.contains("racing") && !root.classList.contains("touring")), revIt = $("#rev"), foot = on => { motor.gas(on ? 1 : 0); garage(c => { c.foot = on ? 1 : 0; }); revIt.classList.toggle("held", on); };
+$("#engine").addEventListener("click", e => garage(c => { c.engine = !c.engine; e.target.textContent = c.engine ? "Stop the engine" : "Start the engine"; revIt.hidden = !c.engine; try { c.engine ? motor.start() : motor.stop(); } catch (x) { console.info("No engine sound:", x.message); } if (!c.engine) foot(false); }));
+revIt.addEventListener("pointerdown", e => { revIt.setPointerCapture(e.pointerId); foot(true); }); for (const t of ["pointerup", "pointercancel", "lostpointercapture", "blur"]) revIt.addEventListener(t, () => foot(false)); revIt.addEventListener("contextmenu", e => e.preventDefault());
+revIt.addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); foot(true); } }); revIt.addEventListener("keyup", () => foot(false));
 // taking it apart, one layer at a time
 const LAYERS = [
   ["Aero", "The wing, splitter, side skirts and diffuser press the car onto the road."],
