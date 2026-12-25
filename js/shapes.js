@@ -77,10 +77,6 @@ export const SHAPES = {
     o.tick = (t, q) => { for (let i = 0; i < N; i++) { const x = o.P[i * 3], z = o.P[i * 3 + 2], bx = Math.round(x / 2.1), bz = Math.round(z / 2.1), g = Math.min(1, 0.35 + q * 1.1 + Math.sin(t * 0.9 + bx * 1.7 + bz * 2.3) * 0.12); o.P[i * 3 + 1] = y0[i * 3 + 1] * g - 3.2; } };
     return o;
   },
-  edstudy() {
-    const book = [[0, 4.2, 2.8, RED, 0], [1, 3.7, 2.6, YELLOW, 0.5], [2, 4, 2.7, BLUE, -0.4], [3, 3.2, 2.4, PINK, 0.3]];
-    return pack(vox([23, 15, 15], 0.2, (x, y, z) => { const k = Math.floor((y + 3.1) / 1.55); if (k < 0 || k > 3) return null; const [, w, d, c, o] = book[k], u = x - o, v = (y + 3.1) % 1.55; if (Math.abs(u) > w || Math.abs(z) > d) return null; if (v < 0.22 || v > 1.3 || u < -w + 0.25) return c; return Math.abs(z) > d - 0.35 || u > w - 0.35 ? null : WHITE; }), 10.5, 9);
-  },
   slow() {
     const m = 100, st = 0.13, out = []; for (let i = 0; i < m * m; i++) out.push([(i % m - 50) * st, 0, (Math.floor(i / m) - 50) * st, [st, 1, st], WHITE]);
     const o = pack(out, 15, 10), dim = rgb(0x343a55), lit = [1, 1, 1];
