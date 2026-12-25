@@ -119,6 +119,11 @@ h1 .row,h1>span{display:block}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:10px 22px}
 .keys dt{font-weight:700}.keys dd{margin:0}
 
+/* the three stories */
+.mend{display:grid;gap:4px}
+.mend dt{font-weight:800;font-size:1.15rem}
+.mend dd{margin:0 0 12px;font-size:1.12rem}
+
 /* the checker's sample page */
 .bench{width:100%;border:3px solid var(--fg);border-radius:10px;overflow:hidden;background:#fff!important;box-shadow:none!important}
 .bench-top{padding:10px 16px;background:#0b0d14;color:#fff;font-weight:600}
@@ -341,6 +346,7 @@ footer a{padding:6px 0}
   .story .copy{background:var(--bg);padding-inline:var(--pad)}
   .story .copy>*{box-shadow:none}
   #work>.tale{padding-top:36svh}
+  #lessons .copy+.copy{margin-top:42svh}
   #try-keys{padding-top:14px}#try-keys h2{font-size:2rem}#try-keys .big{order:3}
   .sample{gap:8px 10px;padding:12px}.sample>*{padding:0 11px}
   .hold .with{display:none}

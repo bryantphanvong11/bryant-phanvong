@@ -241,6 +241,49 @@
     <div class="btns"><a class="btn" href="https://bryantphanvong11.github.io/Momoya/" target="_blank" rel="noopener">Visit the site</a><a class="btn" href="https://github.com/bryantphanvong11/Momoya" target="_blank" rel="noopener">See the code</a></div>
   </div></div>
 </section>
+<section class="ch flow story left" id="lessons" data-shape="bridge" data-side="left" data-move="sweep" data-yaw="-0.5" data-pitch="0.24" data-swing="0.5" data-label="When things went wrong" style="--bg:#f7e6c4;--fg:#0b0d14">
+  <div class="tale">
+    <div class="copy" data-mend="0">
+      <h2>When things went wrong</h2>
+      <p class="big">Three problems I ran into, and what I did about them.</p>
+      <p>I build with AI. It writes much of the code. I decide what to make, test it, and work out what has to change.</p>
+    </div>
+    <div class="copy" data-mend="1">
+      <p class="kind">Website crawler</p>
+      <h2>The scans kept getting cut off</h2>
+      <dl class="mend">
+        <dt>The problem</dt><dd>I had 7,283 pages to check for accessibility, and the website slowed down or stopped my scans partway through.</dd>
+        <dt>The fix</dt><dd>The scan now waits half a second between pages. It saves its results every 25 pages, picks up where it stopped, and gives failed pages another try.</dd>
+        <dt>The result</dt><dd>All 7,283 pages scanned with no scanner errors. About an hour of that was just waiting politely.</dd>
+      </dl>
+    </div>
+    <div class="copy" data-mend="2">
+      <p class="kind">Keyboard Checker</p>
+      <h2>My own tool was wrong</h2>
+      <dl class="mend">
+        <dt>The problem</dt><dd>It said pages were trapping people who use a keyboard. My manager questioned that. Focus had only moved to the browser’s own buttons, which the extension can’t see.</dd>
+        <dt>The fix</dt><dd>It now notes that as something it saw, not as a problem. It also corrects the old reports and says why they changed.</dd>
+        <dt>The result</dt><dd>Every finding now keeps what happened apart from what might be wrong, so a developer can check it.</dd>
+      </dl>
+    </div>
+    <div class="copy" data-mend="3">
+      <p class="kind">Jarvis</p>
+      <h2>It said “done” when it wasn’t</h2>
+      <dl class="mend">
+        <dt>The problem</dt><dd>I’d ask for something, and Jarvis would say it had done it when nothing had happened.</dd>
+        <dt>The fix</dt><dd>The AI no longer gets to decide that. Jarvis only says “Opened” or “Added” after the Mac confirms it.</dd>
+        <dt>The result</dt><dd>If it can’t do something, it’s told to say so instead of making it up.</dd>
+      </dl>
+    </div>
+    <div class="copy" data-mend="4">
+      <h2>What I’d do next time</h2>
+      <dl class="mend">
+        <dt>Test small first</dt><dd>Try a handful of pages, or one feature, before running the whole thing.</dd>
+        <dt>Plan before building</dt><dd>Decide what it should and shouldn’t do before writing any code.</dd>
+      </dl>
+    </div>
+  </div>
+</section>
 <section class="ch left" id="next" data-shape="builds" data-side="left" data-move="rain" data-yaw="0.6" data-pitch="0.62" data-swing="0.5" data-label="Next builds" style="--bg:#0b5fa5;--fg:#ffffff">
   <div class="hold"><div class="copy">
     <h2>Under construction</h2>

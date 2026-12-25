@@ -126,6 +126,28 @@ export const SHAPES = {
     o.tick = t => { for (let i = 0; i < N; i++) { const k = own[i]; if (k < 0) continue; const [X, Y] = at[k], x = p0[i * 3] - X, y = p0[i * 3 + 1] - Y, a = Math.sin(t * 0.8 + k * 2) * 0.5, c = Math.cos(a), s = Math.sin(a); o.P[i * 3] = X + x * c - y * s; o.P[i * 3 + 1] = Y + x * s + y * c; } };
     return o;
   },
+  bridge() {
+    // three broken spans, one per story. each piece climbs out of the water and back into place as you read
+    const st = 0.24, out = [], meta = [], gaps = [[-3.6, 0x1434cc], [0, 0xffc800], [3.6, INK]], add = (p, m = null) => { out.push(p); meta.push(m); };
+    for (let x = -28; x <= 28; x++) for (let z = -4; z <= 4; z++) for (let y = 0; y < 2; y++) { const X = x * st, k = gaps.findIndex(g => Math.abs(X - g[0]) < 0.98), edge = Math.abs(z) === 4; add([X, y * st + (edge && y ? st : 0), z * st, st * 0.95, k >= 0 ? (edge && y ? WHITE : gaps[k][1]) : edge ? WHITE : y ? (z === 0 && x % 3 ? YELLOW : 0x3a3f4c) : 0x7b8294], k >= 0 ? { k, r: Math.sin(x * 7.1 + z * 3.3) } : null); }
+    for (const x of [-5.6, -1.8, 1.8, 5.6]) for (const z of [-1.25, 1.25]) for (let y = -8; y < 16; y++) for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) add([x + (a - 0.5) * st, y * st, z + (b - 0.5) * st * (z > 0 ? 1 : -1), st * 0.95, y > 13 ? WHITE : RED]);
+    for (const z of [-1.25, 1.25]) for (let i = 0; i <= 2; i++) { const a = -5.6 + i * 3.73, b = a + 3.73; for (let t = 0; t <= 26; t++) { const u = t / 26, x = a + (b - a) * u, y = 0.75 + 2.9 * (2 * u - 1) ** 2; add([x, y, z, 0.13, WHITE]); if (t % 4 === 2) for (let h = 0.45; h < y; h += 0.2) add([x, h, z, [0.06, 0.2, 0.06], WHITE]); } }
+    for (let x = -26; x <= 26; x++) for (let z = -11; z <= 11; z++) add([x * 0.29, -2.1, z * 0.29, [0.28, 0.3, 0.28], (x + z) % 5 ? 0x2f7fd0 : 0x4b9be8], "sea");
+    // a little car that crosses once the road is whole again
+    for (const [x, y, z, c] of [[-1.5, 0, 0], [-0.5, 0, 0], [0.5, 0, 0], [1.5, 0, 0], [-1.5, 0, 1], [-0.5, 0, 1], [0.5, 0, 1], [1.5, 0, 1], [-0.5, 1, 0, SKY], [0.5, 1, 0, SKY], [-0.5, 1, 1, SKY], [0.5, 1, 1, SKY], [-1.1, -0.7, -0.35, INK], [1.1, -0.7, -0.35, INK], [-1.1, -0.7, 1.35, INK], [1.1, -0.7, 1.35, INK]]) add([x * 0.24, y * 0.22, z * 0.24, 0.23, c ?? RED], { car: [x * 0.24, y * 0.22, z * 0.24] });
+    const o = pack(out, 14.6, 8.4, { s: 0 }), P0 = o.P.slice(), up = [0, 0, 0]; let run = 0;
+    o.tick = (t, q, dt, idle, still) => {
+      for (let k = 0; k < 3; k++) up[k] += ((o.s > k ? 1 : 0) - up[k]) * (still ? 1 : Math.min(1, dt * 2.4)); const whole = Math.min(...up); run = whole > 0.97 ? (still ? 0.62 : (run + dt * 0.16) % 1) : 0;
+      for (let i = 0; i < o.n; i++) {
+        const m = meta[i], j = i * 3; if (!m) continue;
+        if (m === "sea") { o.P[j + 1] = -2.1 + Math.sin(P0[j] * 1.1 + t * 1.3) * Math.cos(P0[j + 2] * 1.3 - t) * 0.13; continue; }
+        if (m.car) { const s = run ? Math.min(1, Math.sin(run * Math.PI) * 9) : 0; o.P[j] = -6.4 + run * 12.8 + m.car[0]; o.P[j + 1] = 0.62 + m.car[1]; o.P[j + 2] = -0.62 + m.car[2]; o.S[j] = o.S[j + 1] = o.S[j + 2] = 0.23 * s; continue; }
+        const u = up[m.k], e = u * u * (3 - 2 * u), c = gaps[m.k][0], a = (1 - e) * (0.55 + m.k * 0.12) * (m.k % 2 ? -1 : 1), dx = P0[j] - c, dy = P0[j + 1], bob = Math.sin(t * 1.2 + m.k * 2) * 0.1 * (1 - e);
+        o.P[j] = c + dx * Math.cos(a) - dy * Math.sin(a) + m.r * 0.34 * (1 - e); o.P[j + 1] = dx * Math.sin(a) + dy * Math.cos(a) - 2.0 * (1 - e) + bob + Math.sin(e * Math.PI) * 0.5; o.P[j + 2] = P0[j + 2] + (1 - e) * (0.9 + m.r * 0.3);
+      }
+    };
+    return o;
+  },
   cap() {
     const out = vox([23, 14, 23], 0.2, (x, y, z) => y > 0.9 && y < 1.35 && Math.abs(x) < 4.4 && Math.abs(z) < 4.4 ? (Math.abs(x) > 4.1 || Math.abs(z) > 4.1 ? BLUE : INK) : y > -1.7 && y <= 0.9 && Math.hypot(x, z) < 2.7 ? (y < -1.3 ? BLUE : INK) : null);
     out.push(...line([0, 1.5, 0], [4.4, 1.5, 4.4], 0.08, 0.2, YELLOW), ...line([4.4, 1.5, 4.4], [4.5, -1.2, 4.5], 0.05, 0.2, YELLOW));

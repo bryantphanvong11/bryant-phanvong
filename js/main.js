@@ -16,6 +16,7 @@ Object.assign(chapters.find(c => c.shape === "globe"), { sy: -0.04, syTall: 0.36
 Object.assign(chapters.find(c => c.shape === "keyboard"), { aw: 0.54, syTall: 0.6, ahTall: 0.27 });
 Object.assign(chapters.find(c => c.shape === "jarvis"), { syTall: 0.56, ahTall: 0.3 });
 Object.assign(chapters.find(c => c.shape === "car"), { orbit: true, aw: 0.56, syTall: 0.56, ahTall: 0.25 });
+Object.assign(chapters.find(c => c.shape === "bridge"), { aw: 0.52, syTall: 0.56, ahTall: 0.3 });
 Object.assign(chapters.find(c => c.shape === "builds"), { syTall: 0.56, ahTall: 0.3 });
 Object.assign(chapters.find(c => c.shape === "mission"), { sy: -0.04, syTall: 0.4, ahTall: 0.5 });
 Object.assign(chapters.find(c => c.shape === "pages"), { sy: -0.3, syTall: 0.62, ahTall: 0.3 });
@@ -246,6 +247,10 @@ if (!globalThis.speechSynthesis) $(".aloud").hidden = true;
 const focus = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting || talking) return; const s = e.target.dataset.stage; core(j => { j.stage = s === undefined || s === "all" ? -1 : +s; j.talk = s === "3" ? 1 : 0; }); }), { rootMargin: "-45% 0px -45% 0px" });
 $$("#jarvis .copy").forEach(c => focus.observe(c));
 $$(".parts li").forEach((li, i) => { const on = () => talking || core(j => { j.stage = i; j.talk = i === 3 ? 1 : 0; }); li.addEventListener("pointerenter", on); });
+
+/* ---------- When things went wrong: each story mends one span of the bridge ---------- */
+const mend = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && world) { world.get("bridge").s = Math.min(3, +e.target.dataset.mend); world.wake(); } }), { rootMargin: "-50% 0px -45% 0px" });
+$$("[data-mend]").forEach(c => mend.observe(c));
 
 /* ---------- Sorting the pages ---------- */
 const SORTS = [
