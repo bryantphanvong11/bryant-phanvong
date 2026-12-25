@@ -70,7 +70,14 @@ export async function start({ canvas, chapters, calm, tap }) {
     m[12] = 0; m[13] = 0; m[14] = v.dist * (F + n) / (F - n) - 2 * F * n / (F - n); m[15] = v.dist; return { r, u, f };
   }
 
+  // the detailed models are big, so each one is fetched only once you are close to it
+  const FILES = { car: [carView, "gt3"], keyboard: [keyboardView, "keyboard"] };
+  function fetchModels() {
+    for (const name in FILES) { const el = chapters.find(c => c.shape === name).el; if (!film && el.getBoundingClientRect().top > H * 1.8) continue; const [view, file] = FILES[name]; delete FILES[name]; loadModel(file).then(d => { models[name] = view(gl, build, d); wake(); }).catch(e => console.info(`Keeping the block ${name}:`, e.message)); }
+  }
+
   function frame(now) {
+    fetchModels();
     raf = 0; const gap = now - prev, dt = clamp(gap / 1000, 0.001, 1 / 30); prev = now;
     if (!calm && gap > 40 && gap < 400) { if (++slow > 30 && dpr > 0.75) { slow = 0; dpr = Math.max(0.75, dpr - 0.35); return resize(); } } else slow = Math.max(0, slow - 0.4);
     if (!calm) time += dt; idle += dt;
@@ -160,7 +167,6 @@ export async function start({ canvas, chapters, calm, tap }) {
   // which of these points in the scene is closest to a spot on the screen
   const nearest = (pts, x, y) => { let best = -1, far = Infinity; pts.forEach(([a, b, c], i) => { const cw = m[3] * a + m[7] * b + m[11] * c + m[15], d = Math.hypot(((m[0] * a + m[4] * b + m[8] * c) / cw + lastView.sx + 1) / 2 * W - x, (1 - ((m[1] * a + m[5] * b + m[9] * c) / cw + lastView.sy)) / 2 * H - y); if (d < far) { far = d; best = i; } }); return far < Math.min(W, H) * 0.14 ? best : -1; };
   resize();
-  (async () => { for (const [name, view, file] of [["car", carView, "gt3"], ["keyboard", keyboardView, "keyboard"]]) try { models[name] = view(gl, build, await loadModel(file)); wake(); } catch (e) { console.info(`Keeping the block ${name}:`, e.message); } })();
   const pause = on => { stalled = on; if (on) { cancelAnimationFrame(raf); raf = 0; } else { prev = performance.now(); wake(); } };
   // the 60-second tour decides what to show instead of the scroll position
   const play = f => { film = f && { ...film, ...f }; wake(); };
