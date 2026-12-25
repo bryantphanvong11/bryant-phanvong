@@ -1,409 +1,159 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Bryant Phanvong — Portfolio</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bryant Phanvong</title>
+<meta name="description" content="Bryant Phanvong studies computer science at the University of Washington’s Allen School and builds websites and AI tools in Renton, WA.">
+<meta property="og:title" content="Bryant Phanvong">
+<meta property="og:description" content="Computer science at the University of Washington. Drag the sun down.">
+<meta property="og:image" content="https://bryantphanvong11.github.io/bryant-phanvong/assets/dusk-wide.jpg">
+<meta name="theme-color" content="#d6d8e4">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23221c28'/%3E%3Cpath d='M23 5C6 8 6 15 13 19s10 5 13 13' fill='none' stroke='%23e3b021' stroke-width='5'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/damion.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
+<a class="skip" href="#about">Skip to content</a>
 
-<!-- Custom Cursor -->
-<div class="cursor-dot" id="cursorDot"></div>
-<div class="cursor-ring" id="cursorRing"></div>
-
-<!-- ===== HEADER ===== -->
-<header id="mainHeader">
-    <div class="logo">
-        <img src="images/cocosign.png" alt="Bryant Logo" class="logo-img">
-    </div>
-    <nav>
-        <a href="#home" class="nav-link">Home</a>
-        <a href="#about" class="nav-link">About</a>
-        <a href="#projects" class="nav-link">Projects</a>
-        <a href="#resume" class="nav-link">Resume</a>
-        <a href="#contact" class="nav-link">Contact</a>
-    </nav>
+<header class="nav">
+  <a class="mark" href="#home" aria-label="Bryant Phanvong, back to top">Bryant</a>
+  <nav aria-label="Main">
+    <a href="#about">About</a>
+    <a href="#work">Projects</a>
+    <a href="#debug">Debug</a>
+    <a href="#contact">Contact</a>
+  </nav>
+  <button class="flip" type="button" aria-pressed="false"><i aria-hidden="true"></i><span>Night</span></button>
 </header>
 
-<!-- ===== HERO ===== -->
-<section id="home">
-    <div class="hero-content">
-        <div class="hero-img-wrapper">
-            <img src="images/bprofile.jpg" alt="Bryant Phanvong" class="hero-img">
-        </div>
-        <div class="hero-text">
-            <div class="hero-tag">
-                <span class="dot"></span>
-                Available for opportunities
-            </div>
-            <h1>Bryant<br><span>Phanvong</span></h1>
-            <p class="hero-subtitle">University of Washington — Allen School CS Major - AI/ML Engineer</p>
-            <p class="hero-description">
-                Motivated aspiring AI engineer focused on building real-world applications and AI-driven solutions that make a tangible impact.
-            </p>
-            <div class="hero-buttons">
-                <a href="#projects" class="btn btn-primary">View Projects</a>
-                <a href="https://www.instagram.com/nvm.bryant/" target="_blank" class="btn instagram-btn">
-                    <i class="fa-brands fa-instagram"></i> Instagram
-                </a>
-                <a href="https://www.linkedin.com/in/bryant-phanvong-54662335a/" target="_blank" class="btn linkedin-btn">
-                    <i class="fa-brands fa-linkedin"></i> LinkedIn
-                </a>
-            </div>
-        </div>
-    </div>
+<main>
+<section id="home" class="hero">
+  <div class="scene" id="scene">
+    <picture>
+      <source media="(max-aspect-ratio: 1/1)" srcset="assets/dusk-tall.jpg">
+      <img src="assets/dusk-wide.jpg" alt="A white Lexus parked outside a sushi restaurant at dusk" fetchpriority="high">
+    </picture>
+    <canvas id="light" aria-hidden="true"></canvas>
+  </div>
+
+  <div class="hero-top">
+    <h1>Bryant <span>Phanvong</span></h1>
+    <p>Computer science at the University of Washington’s Allen School. I want to build AI that’s useful to real people.</p>
+  </div>
+
+  <div class="dial">
+    <label for="time">Drag the sun down</label>
+    <input id="time" type="range" min="0" max="1000" value="0" aria-valuetext="Dusk">
+    <div class="dial-ends"><span>Dusk</span><button id="flash" type="button">Flash the headlights</button><span>8:25 PM</span></div>
+  </div>
 </section>
 
-<!-- ===== ABOUT ===== -->
-<section id="about">
-    <div class="section-label reveal">About Me</div>
-    <h2 class="section-title reveal reveal-delay-1">Building with purpose,<br><span>driven by results</span></h2>
-
-    <div class="about-container">
-        <div class="about-text">
-            <p class="about-intro reveal reveal-delay-2">
-                Highly motivated and determined to succeed as a future software and website engineer with a consistent work ethic and drive for excellence.
-            </p>
-
-            <div class="about-stats reveal reveal-delay-3">
-                <div class="stat-card">
-                    <span class="stat-num">$1K+</span>
-                    <span class="stat-label">Freelance Photography Sales</span>
-                </div>
-                <div class="stat-card">
-                    <span class="stat-num">80+</span>
-                    <span class="stat-label">AI Dev Volunteer Hours</span>
-                </div>
-                <div class="stat-card">
-                    <span class="stat-num">$1M</span>
-                    <span class="stat-label">Investment Goal by 25</span>
-                </div>
-                <div class="stat-card">
-                    <span class="stat-num">CSU</span>
-                    <span class="stat-label">Chinese Student Union Secretary</span>
-                </div>
-            </div>
-
-            <div class="about-tags reveal reveal-delay-4">
-                <span class="tag">Strong Communicator</span>
-                <span class="tag">Growth Mindset</span>
-                <span class="tag">Team-Oriented</span>
-                <span class="tag">AI Development</span>
-                <span class="tag">Cars &amp; Technology</span>
-                <span class="tag">Home Projects</span>
-            </div>
-        </div>
-
-        <div class="about-images reveal reveal-delay-2">
-            <div class="about-img-wrap">
-                <img src="images/IMG_4091.jpg" alt="About Image 1" class="about-img">
-                <div class="img-overlay"></div>
-            </div>
-            <div class="about-img-wrap">
-                <img src="images/IMG_4246.jpg" alt="About Image 2" class="about-img">
-                <div class="img-overlay"></div>
-            </div>
-        </div>
+<section id="about" class="about wrap">
+  <figure>
+    <img src="assets/portrait.jpg" width="1080" height="1200" loading="lazy" alt="Bryant in a dark suit and glasses, standing on a lakeside pier">
+  </figure>
+  <div class="about-copy">
+    <h2 id="hello" aria-live="polite">Hi, I’m Bryant.</h2>
+    <div class="langs" role="group" aria-label="Greeting language">
+      <button type="button" aria-pressed="true" data-lang="en" data-say="Hi, I’m Bryant.">English</button>
+      <button type="button" aria-pressed="false" data-lang="vi" data-say="Xin chào, mình là Bryant.">Tiếng Việt</button>
+      <button type="button" aria-pressed="false" data-lang="yue-Hant" data-say="你好，我係 Bryant。">廣東話</button>
     </div>
+    <p class="lead">I’m a computer science major at the University of Washington’s Allen School, working toward a career in AI and machine learning.</p>
+    <p>I’ve put more than 80 volunteer hours into AI development for a nonprofit, and I research automation and web development on my own time. I’m also secretary of the Chinese Student Union. As a freelance photographer, I made $1,000 in sales in five months.</p>
+    <p>Away from a keyboard, it’s cars and home projects.</p>
+  </div>
 </section>
 
-<!-- ===== PROJECTS ===== -->
-<section id="projects">
-    <div class="section-label reveal">My Work</div>
-    <h2 class="section-title reveal reveal-delay-1">Selected <span>Projects</span></h2>
-
-    <div class="project-filters reveal reveal-delay-2">
-        <button class="filter-btn active" data-filter="all">All</button>
-        <button class="filter-btn" data-filter="web">Web Design</button>
-        <button class="filter-btn" data-filter="app">Applications</button>
-        <button class="filter-btn" data-filter="dev">Web Development</button>
+<section id="work" class="work wrap">
+  <div class="work-head">
+    <h2>Built for my own neighborhood</h2>
+    <p>Two restaurants and a house hunt, all in Renton. Pick one and use it without leaving this page.</p>
+  </div>
+  <div class="picks" role="group" aria-label="Choose a project"></div>
+  <div class="stage" id="stage">
+    <div class="screen"><img id="shot" width="1920" height="1200" alt=""></div>
+    <div class="stage-info">
+      <p class="lead" id="blurb" aria-live="polite"></p>
+      <div class="stage-btns">
+        <button class="btn solid" id="live" type="button">Use it here</button>
+        <a class="btn" id="visit" target="_blank" rel="noopener">Open in a new tab</a>
+      </div>
     </div>
-
-    <div class="projects-grid">
-
-        <div class="project-card reveal reveal-delay-1" data-category="web">
-            <a href="https://bryantphanvong11.github.io/Pho-Asia/" target="_blank">
-                <div class="project-img-wrap">
-                    <img src="images/phoasia.jpg.avif" alt="Calculator">
-                    <div class="project-img-overlay">
-                        <div class="view-btn">View Project</div>
-                    </div>
-                </div>
-                <div class="project-info">
-                    <p class="project-category">Web Design</p>
-                    <h3>Pho Asia Website</h3>
-                </div>
-            </a>
-        </div>
-
-
-        <div class="project-card reveal reveal-delay-2" data-category="web">
-            <a href="https://bryantphanvong11.github.io/RealEstateSearch/" target="_blank">
-                <div class="project-img-wrap">
-                    <img src="images/IMG_4091.jpg" alt="Website">
-                    <div class="project-img-overlay">
-                        <div class="view-btn">View Project</div>
-                    </div>
-                </div>
-                <div class="project-info">
-                    <p class="project-category">Web Design</p>
-                    <h3>Real Estate Engine</h3>
-                </div>
-            </a>
-        </div>
-
-
-        <div class="project-card reveal reveal-delay-3" data-category="app">
-            <a href="https://bryantphanvong11.github.io/Momoya/" target="_blank">
-            <div class="project-img-wrap">
-                <img src="images/momoya.jpg" alt="Automation Tool">
-                <div class="project-img-overlay">
-                    <div class="view-btn">View Project</div>
-                </div>
-            </div>
-            <div class="project-info">
-                <p class="project-category">Application</p>
-                <h3>Momoya Website</h3>
-            </div>
-            </a> 
-        </div>
-
-        <div class="project-card reveal reveal-delay-4" data-category="web">
-            <a href="PROJECT LINK" target="_blank">
-                <div class="project-img-wrap">
-                    <img src="COVER PHOTO" alt="Project 4">
-                    <div class="project-img-overlay">
-                        <div class="view-btn">View Project</div>
-                    </div>
-                </div>
-                <div class="project-info">
-                    <p class="project-category">Web Design</p>
-                    <h3>TITLE NAME</h3>
-                </div>
-            </a>
-        </div>
-
-         <div class="project-card reveal reveal-delay-5" data-category="web">
-            <a href="PROJECT LINK" target="_blank">
-                <div class="project-img-wrap">
-                    <img src="COVER PHOTO" alt="Project 5">
-                    <div class="project-img-overlay">
-                        <div class="view-btn">View Project</div>
-                    </div>
-                </div>
-                <div class="project-info">
-                    <p class="project-category">Web Design</p>
-                    <h3>TITLE NAME</h3>
-                </div>
-            </a>
-        </div>
-
-         <div class="project-card reveal reveal-delay-6" data-category="web">
-            <a href="PROJECT LINK" target="_blank">
-                <div class="project-img-wrap">
-                    <img src="COVER PHOTO" alt="Project 6">
-                    <div class="project-img-overlay">
-                        <div class="view-btn">View Project</div>
-                    </div>
-                </div>
-                <div class="project-info">
-                    <p class="project-category">Web Design</p>
-                    <h3>TITLE NAME</h3>
-                </div>
-            </a>
-        </div>
-
-    </div>
+  </div>
 </section>
 
-<!-- ===== RESUME ===== -->
-<section id="resume">
-    <div class="section-label reveal">Background</div>
-    <h2 class="section-title reveal reveal-delay-1">Experience &amp; <span>Skills</span></h2>
-
-    <div class="resume-grid">
-        <div class="resume-block reveal reveal-delay-1">
-            <h3>Education</h3>
-            <div class="resume-item">
-                <strong>Bellevue College</strong>
-                <span>Future Computer Science Major</span>
-            </div>
-        </div>
-        <div class="resume-block reveal reveal-delay-2">
-            <h3>Experience</h3>
-            <div class="resume-item">
-                <strong>Secretary — Chinese Student Union (CSU)</strong>
-                <span>Leadership &amp; Organization</span>
-            </div>
-            <div class="resume-item">
-                <strong>Freelance Photographer</strong>
-                <span>$1,000 in sales over 5 months</span>
-            </div>
-            <div class="resume-item">
-                <strong>AI Development Volunteer</strong>
-                <span>80+ hours for Non-Profit</span>
-            </div>
-            <div class="resume-item">
-                <strong>Independent Research</strong>
-                <span>AI automation &amp; web development</span>
-            </div>
-        </div>
+<section id="debug" class="debug">
+  <div class="wrap debug-grid">
+    <div class="debug-copy">
+      <h2>One line is broken. Click it.</h2>
+      <p>I taught code camps for ages 7 to 14, and a lot of that was hunting bugs in JavaScript, C# and Python. Here’s one in each.</p>
+      <div class="tabs" role="group" aria-label="Choose a language"></div>
     </div>
-
-    <div class="skills-section reveal reveal-delay-2">
-        <h3>Technical Skills</h3>
-        <div class="skills-grid">
-            <div class="skill-box">
-                <div class="skill-title"><span>HTML &amp; CSS</span><span>85%</span></div>
-                <div class="skill-bar"><div class="skill-fill" data-width="85"></div></div>
-            </div>
-            <div class="skill-box">
-                <div class="skill-title"><span>JavaScript</span><span>60%</span></div>
-                <div class="skill-bar"><div class="skill-fill" data-width="60"></div></div>
-            </div>
-            <div class="skill-box">
-                <div class="skill-title"><span>AI Automation</span><span>75%</span></div>
-                <div class="skill-bar"><div class="skill-fill" data-width="75"></div></div>
-            </div>
-            <div class="skill-box">
-                <div class="skill-title"><span>Leadership &amp; Communication</span><span>90%</span></div>
-                <div class="skill-bar"><div class="skill-fill" data-width="90"></div></div>
-            </div>
-        </div>
+    <div class="editor">
+      <p class="goal" id="goal"></p>
+      <ol class="code" id="code"></ol>
+      <div class="verdict" id="verdict" aria-live="polite"></div>
     </div>
-
-    <div class="resume-download reveal">
-        <a href="images/Bryant Corp Resume.pdf" target="_blank" class="btn btn-primary">
-            <i class="fa-solid fa-file-arrow-down"></i>
-            Preview Resume
-        </a>
-    </div>
+  </div>
 </section>
 
-<!-- ===== CONTACT ===== -->
-<section id="contact">
-    <div class="section-label reveal">Get in Touch</div>
-    <h2 class="section-title reveal reveal-delay-1">Let's <span>Connect</span></h2>
-
-    <div class="contact-layout">
-        <div class="contact-info reveal reveal-delay-1">
-            <h3>Open to conversations &amp; collaboration</h3>
-            <p>Whether you have a project idea, an opportunity, or just want to connect — my inbox is always open.</p>
-
-            <div class="contact-links">
-                <a href="https://www.instagram.com/nvm.bryant/" target="_blank" class="contact-link">
-                    <div class="link-icon"><i class="fa-brands fa-instagram"></i></div>
-                    <div class="link-text">
-                        <strong>Instagram</strong>
-                        <span>@nvm.bryant</span>
-                    </div>
-                </a>
-                <a href="https://www.linkedin.com/in/bryant-phanvong-54662335a/" target="_blank" class="contact-link">
-                    <div class="link-icon"><i class="fa-brands fa-linkedin"></i></div>
-                    <div class="link-text">
-                        <strong>LinkedIn</strong>
-                        <span>Bryant Phanvong</span>
-                    </div>
-                </a>
-                <div class="contact-link">
-                    <div class="link-icon"><i class="fa-solid fa-location-dot"></i></div>
-                    <div class="link-text">
-                        <strong>Location</strong>
-                        <span>Renton, WA</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="reveal reveal-delay-2">
-            <div class="map-container">
-                <div id="map"></div>
-            </div>
-            
-            <form id="contactForm" class="contact-form">
-                <div class="input-group">
-                    <label>Your Name</label>
-                    <input type="text" name="name" id="name" required placeholder="John Doe">
-                </div>
-                <div class="input-group">
-                    <label>Email Address</label>
-                    <input type="email" name="email" id="email" required placeholder="john@example.com">
-                </div>
-                <div class="input-group">
-                    <label>Message</label>
-                    <textarea name="message" id="message" rows="5" required placeholder="Your message here..."></textarea>
-                </div>
-                <button type="submit" class="btn btn-primary submit-btn">
-                    <i class="fa-solid fa-paper-plane"></i>
-                    Send Message
-                </button>
-            </form> 
-        </div>
-    </div>
+<section id="experience" class="exp wrap">
+  <div class="exp-head">
+    <h2>Where I’ve worked</h2>
+    <a class="btn" href="images/Bryant%20Corp%20Resume.pdf" target="_blank" rel="noopener">View résumé (PDF)</a>
+  </div>
+  <ul class="jobs">
+    <li><h3>Swim instructor</h3><p>YMCA. I teach swimming and water safety to all ages, and adjust lesson plans to each swimmer. CPR certified.</p><span>Nov 2024 to present</span></li>
+    <li><h3>Code instructor</h3><p>Led code camps and taught programming from the basics to advanced concepts. Helped raise company retention by 30%.</p><span>Apr 2023 to 2025</span></li>
+    <li><h3>Food runner and busser</h3><p>Kept the kitchen and the front of house talking during peak service, and covered the order system when servers were tied up.</p><span>Jun 2023 to 2025</span></li>
+  </ul>
+  <h2 class="edu">Where I’ve studied</h2>
+  <ul class="jobs">
+    <li><h3>University of Washington</h3><p>Computer science major, Paul G. Allen School.</p><span></span></li>
+    <li><h3>Bellevue College</h3><p>Associate degree, computer science track.</p><span>June 2026</span></li>
+  </ul>
 </section>
 
-<!-- ===== FOOTER ===== -->
-<footer>
-    <span>© 2026 Bryant Phanvong. All Rights Reserved.</span>
-    <span class="footer-accent">Built with passion.</span>
-</footer>
+<section id="million" class="million">
+  <div class="wrap">
+    <h2>My goal is $1 million invested by 25. Try the math.</h2>
+    <div class="sum">
+      <output id="total" for="monthly years rate">$0</output>
+      <p id="gap"></p>
+    </div>
+    <div class="knobs">
+      <label>Invested each month <b id="monthly-v"></b><input id="monthly" type="range" min="100" max="20000" step="100" value="1500"></label>
+      <label>Years to grow <b id="years-v"></b><input id="years" type="range" min="1" max="15" value="5"></label>
+      <label>Yearly return <b id="rate-v"></b><input id="rate" type="range" min="0" max="15" step="0.5" value="8"></label>
+    </div>
+    <p class="fine">Starts from $0 and compounds monthly at a steady rate, which real markets never do. Not financial advice.</p>
+  </div>
+</section>
 
-<!-- Apple MapKit JS -->
-<script src="https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.core.js"
-        crossorigin async
-        data-callback="initMapKit"
-        data-libraries="map"
-        data-token="YOUR_TOKEN_HERE">
-</script>
+<section id="contact" class="contact wrap">
+  <div>
+    <h2>Got a project, or a car that needs photos?</h2>
+    <p class="open">I’m open to opportunities and collaboration.</p>
+    <p class="links">
+      <a href="https://www.linkedin.com/in/bryant-phanvong-54662335a/" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="https://www.instagram.com/nvm.bryant/" target="_blank" rel="noopener">Instagram</a>
+    </p>
+  </div>
+  <form id="contactForm">
+    <label>Your name<input type="text" name="name" autocomplete="name" required></label>
+    <label>Your email<input type="email" name="email" autocomplete="email" required></label>
+    <label>Message<textarea name="message" rows="5" required></textarea></label>
+    <button class="btn solid" type="submit">Send message</button>
+    <p class="fine" id="form-note" aria-live="polite"></p>
+  </form>
+</section>
+</main>
 
-<script type="module">
-    const setupMapKitJs = async () => {
-        if (!window.mapkit || window.mapkit.loadedLibraries.length === 0) {
-            await new Promise(resolve => { window.initMapKit = resolve; });
-            delete window.initMapKit;
-        }
-    };
-    const main = async () => {
-        await setupMapKitJs();
-        const rentonRegion = new mapkit.CoordinateRegion(
-            new mapkit.Coordinate(47.4829, -122.2171),
-            new mapkit.CoordinateSpan(0.05, 0.05)
-        );
-        const map = new mapkit.Map("map");
-        map.region = rentonRegion;
-        const annotation = new mapkit.MarkerAnnotation(
-            new mapkit.Coordinate(47.4829, -122.2171),
-            { title: "Renton, WA" }
-        );
-        map.addAnnotation(annotation);
-    };
-    main();
-</script>
+<footer class="wrap"><span>© 2026 Bryant Phanvong</span><a href="#home">Back to the parking lot</a></footer>
 
-<!-- Main JS -->
 <script src="script.js"></script>
-
-<!--EMAIL CODE-->
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-
-<script>
-  emailjs.init("Pt292xGFpKTtdCMFc");
-
-    document.getElementById("contact-form").addEventListener("submit", function(e) {
-        e.preventDefault();
-
-        emailjs.sendForm("service_9f0re06", "template_oct9xwl", this)
-        .then(function() {
-            alert("Message sent successfully!");
-        }, function(error) {
-            alert("Failed to send message.");
-        });
-  });
-</script>
-
 </body>
 </html>
