@@ -242,11 +242,11 @@ if (matchMedia("(hover: hover)").matches) $$(".tilt").forEach(el => {
 /* ---------- The block: one building per project ---------- */
 const GH = "https://github.com/bryantphanvong11/";
 const LOTS = [
-  { id: "keyboard", name: "Keyboard Checker", kind: "Accessibility tool", text: "Finds the places where someone without a mouse gets stuck: menus that won’t close with Escape, controls Tab skips, targets too small to hit.", tip: "Press keys on your own keyboard and the roof types along." },
-  { id: "jarvis", name: "Jarvis", kind: "AI assistant", text: "My own AI assistant. One core connects to the tools I use, so routine work can run as a workflow instead of by hand." },
-  { id: "llm", name: "Tiny LLM", kind: "Built from scratch", text: "A tiny language model I’m writing from scratch, because I want to understand what happens between the prompt and the next word.", tip: "Watch the letters climb through the layers." },
+  { id: "keyboard", name: "Keyboard Checker", kind: "Accessibility and automation", text: "A keyboard accessibility checker. I built it to solve a real-world problem with automation.", tip: "Press keys on your own keyboard and the roof types along." },
+  { id: "jarvis", name: "Jarvis", kind: "AI assistant", text: "An AI assistant that brings AI integration and workflow automation together." },
+  { id: "llm", name: "Tiny LLM", kind: "From scratch", text: "A tiny language model, made from scratch. It’s a project in curiosity and learning on my own.", tip: "Watch the letters climb through the layers." },
   { id: "path", name: "Path", kind: "SWE dashboard", text: "A dashboard for becoming a software engineer: priorities, study logs, weekly reflections and GitHub activity. Study hours grow into a 3D city. It runs on Cloudflare Workers and Supabase.", links: [["See the code", GH + "path-dashboard"]] },
-  { id: "edstudy", name: "EdStudy", kind: "Browser extension", text: "I noticed I was repeating the same steps every time I studied, so I made an extension to take them over." },
+  { id: "edstudy", name: "EdStudy", kind: "Extension", text: "An extension that came from spotting a repetitive process." },
   { id: "slow", name: "Slow", kind: "Safari start page", text: "A start page with nothing to scroll: the time, a search bar, and contour lines that drift like a living map. You set the zoom and the speed.", tip: "The clock is showing your real time." },
   { id: "trader", name: "Trading model", kind: "Local AI", text: "A 70-billion-parameter Llama model on a Mac Studio. It reads breaking news, scores each story within minutes and places trades on its own.", links: [["Try its job", "#desk"]] },
   { id: "crawler", name: "Site crawler", kind: "Internship at SwatchJunkie", text: "Mapped 10,187 pages of the Washington State Attorney General’s website for a redesign. The tower has one window for each page.", links: [["Sort the pages", "#pages"], ["See the code", GH + "web-content-audit-crawler"]] },
