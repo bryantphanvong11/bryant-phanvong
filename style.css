@@ -116,6 +116,57 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border:0;border-radiu
 .verdict .no{color:var(--bad)}
 .verdict button{margin-top:6px;min-height:44px;padding:0;border:0;background:none;font-weight:650;text-decoration:underline;text-decoration-color:var(--curb);text-decoration-thickness:2px;text-underline-offset:.25em}
 
+/* the block: a 3D city of projects, lit by the same sun as the rest of the page */
+
+.block{scroll-margin-top:-60px;position:relative;height:clamp(640px,100svh,1100px);overflow:hidden;background:linear-gradient(#b9bfd6,#e6cdbf 58%,#d9b79f);transition:background-color .6s;isolation:isolate}
+.night .block{background:linear-gradient(#07060c,#191426 60%,#2b2036)}
+#city{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .8s;touch-action:pan-y;z-index:-1}
+.block.on #city{opacity:1}
+.block-head{position:absolute;left:var(--pad);top:clamp(84px,11svh,120px);max-width:min(34rem,calc(100% - 2*var(--pad)));pointer-events:none;transition:opacity .4s,visibility .4s}
+.block-head p{margin-top:12px;font-size:1.2rem;max-width:17em}
+.block.picked .block-head{opacity:0;visibility:hidden}
+.block:not(.on) .cue{display:none}
+.tags{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+.tags span{position:absolute;left:0;top:0;padding:4px 10px;border-radius:6px;background:#221c28;color:#fff;font-weight:600;font-size:.92rem;line-height:1.3;white-space:nowrap;opacity:0;transition:opacity .3s,background-color .2s;cursor:pointer}
+.on .tags .up{opacity:1;pointer-events:auto}
+.tags .hot{background:var(--curb);color:#221c28;z-index:2}
+.plot{position:absolute;left:var(--pad);top:50%;transform:translateY(-54%);width:min(400px,38vw);padding:28px;border-radius:12px;background:var(--bg);color:var(--ink)}
+.plot h3{font-size:clamp(1.8rem,3vw,2.6rem);font-weight:700;line-height:1.05;letter-spacing:-.025em;margin:4px 0 14px}
+.plot h3:focus{outline:none}
+.plot-kind{color:var(--soft)}
+.plot-try{margin-top:12px;font-weight:600}
+.plot-try:empty,.plot-btns:empty{display:none}
+.plot-btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.plot-nav{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:18px;padding-top:8px;border-top:1px solid var(--line)}
+.plot-nav button{min-height:44px;padding:0;border:0;background:none;font-weight:600;text-decoration:underline;text-decoration-color:var(--curb);text-decoration-thickness:2px;text-underline-offset:.25em}
+.lots{position:absolute;inset:auto 0 0;display:flex;gap:6px;padding:14px var(--pad) 22px;overflow-x:auto;scrollbar-width:none}
+.lots::-webkit-scrollbar{display:none}
+.lots button{flex:none;min-height:44px;padding:0 11px;border:0;border-radius:8px;background:var(--bg);font-size:.98rem;font-weight:600;box-shadow:0 4px 0 #221c2855;transition:transform .12s,box-shadow .12s,background-color .2s}
+.lots button:hover{background:var(--ink);color:var(--bg)}
+.lots [aria-pressed=true],.lots button:active{transform:translateY(4px);box-shadow:none}
+.lots [aria-pressed=true]{background:var(--curb);color:#221c28}
+.block.flat{height:auto;padding:clamp(80px,10vw,150px) var(--pad)}
+.flat #city,.flat .tags,.flat #plot-all{display:none}
+.block.flat .block-head,.flat .plot,.flat .lots{position:static;transform:none;opacity:1;visibility:visible}
+.flat .plot{width:min(560px,100%);margin-top:28px}
+.flat .lots{flex-wrap:wrap;padding:24px 0 0}
+
+/* things you can push have thickness */
+.btn{box-shadow:0 4px 0 var(--edge,var(--soft));transform:translateY(-2px);background:var(--bg)}
+.btn.solid{--edge:#8f6c0c}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.tilt{perspective:1100px}
+.tilt img{border-radius:6px;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s ease-out,filter .6s;box-shadow:0 30px 50px -24px #0008}
+
+/* one tower per year of saving */
+.towers{--w:clamp(12px,3.4vw,46px);--d:calc(var(--w)*.45);position:relative;display:flex;align-items:end;gap:calc(var(--w)*.8);height:clamp(200px,26vw,340px);margin-top:clamp(40px,6vw,70px);padding-top:var(--d);border-bottom:3px solid #221c28}
+.towers::before{content:"$1 million";position:absolute;left:0;right:0;bottom:calc((100% - var(--d))*var(--goal));border-bottom:2px dashed #221c28;text-align:right;font-weight:650;line-height:1.7;transition:bottom .4s}
+.towers i{position:relative;width:var(--w);height:calc(100%*var(--h));background:#4a3f56;transition:height .4s}
+.towers i[hidden]{display:none}
+.towers i::before{content:"";position:absolute;left:0;bottom:100%;width:100%;height:var(--d);background:#76688a;transform-origin:0 100%;transform:skewX(-45deg)}
+.towers i::after{content:"";position:absolute;left:100%;top:0;width:var(--d);height:100%;background:#221c28;transform-origin:0 0;transform:skewY(-45deg)}
+.towers .won{background:#1d6340}.towers .won::before{background:#3f9a6a}.towers .won::after{background:#0f3d26}
+
 /* 10,187 lights: always night in here, whatever the time of day */
 .pages{background:#0d0a11;color:#efecf3;padding-block:clamp(80px,10vw,150px) clamp(60px,7vw,100px);--ink:#efecf3;--line:#efecf32e;--bg:#0d0a11}
 .pages-head{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:24px clamp(32px,6vw,100px);align-items:end}
@@ -233,6 +284,17 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;paddin
   .jobs span{text-align:left}
   .knobs{grid-template-columns:1fr}
   .nav{gap:18px}
+}
+@media (max-width:860px) and (max-aspect-ratio:1/1){
+  .block{height:clamp(680px,100svh,1000px)}
+  .plot{left:16px;right:16px;top:auto;bottom:84px;width:auto;transform:none;padding:20px}
+  .plot-btns{margin-top:14px}.plot-nav{margin-top:12px;padding-top:4px}
+  .tags span{font-size:.74rem;padding:2px 6px}
+  .block-head{top:78px}
+}
+@media (max-width:400px){
+  .plot{padding:16px;font-size:1rem;line-height:1.45}
+  .plot-btns .btn{padding:0 14px}
 }
 @media (max-width:560px){
   .nav nav a:first-child{display:none}

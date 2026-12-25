@@ -23,7 +23,7 @@
   <a class="mark" href="#home" aria-label="Bryant Phanvong, back to top">Bryant</a>
   <nav aria-label="Main">
     <a href="#about">About</a>
-    <a href="#pages">Work</a>
+    <a href="#block">Work</a>
     <a href="#road">Future</a>
     <a href="#contact">Contact</a>
   </nav>
@@ -53,7 +53,7 @@
 </section>
 
 <section id="about" class="about wrap">
-  <figure>
+  <figure class="tilt">
     <img src="assets/portrait.jpg" width="1080" height="1200" loading="lazy" alt="Bryant in a dark suit and glasses, standing on a lakeside pier">
   </figure>
   <div class="about-copy">
@@ -67,6 +67,28 @@
     <p>I test that on myself first. There’s a 70-billion-parameter model running on the Mac Studio on my desk, and I’ve built websites and tools for restaurants near my house. I’ve also put more than 80 volunteer hours into AI development for a nonprofit.</p>
     <p>Away from a keyboard, it’s cars, home projects and photography.</p>
   </div>
+</section>
+
+<section id="block" class="block" aria-labelledby="block-title">
+  <canvas id="city" aria-hidden="true"></canvas>
+  <div class="tags" aria-hidden="true"></div>
+  <div class="block-head">
+    <h2 id="block-title">Every project gets a building</h2>
+    <p>Pick one and I’ll drive you there. <span class="cue">Drag to look around.</span></p>
+  </div>
+  <div class="plot" id="plot" hidden>
+    <p class="plot-kind" id="plot-kind"></p>
+    <h3 id="plot-name" tabindex="-1"></h3>
+    <p id="plot-text"></p>
+    <p class="plot-try" id="plot-try"></p>
+    <div class="plot-btns" id="plot-btns"></div>
+    <div class="plot-nav">
+      <button type="button" id="plot-prev">Previous</button>
+      <button type="button" id="plot-next">Next</button>
+      <button type="button" id="plot-all">Whole block</button>
+    </div>
+  </div>
+  <div class="lots" role="group" aria-label="Choose a project"></div>
 </section>
 
 <section id="pages" class="pages">
@@ -171,6 +193,7 @@
 <section id="million" class="million">
   <div class="wrap">
     <h2>What $1 million by 25 takes</h2>
+    <div class="towers" id="towers" aria-hidden="true"></div>
     <div class="sum">
       <output id="total" for="monthly years rate">$0</output>
       <p id="gap"></p>

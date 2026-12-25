@@ -21,6 +21,8 @@ function setTime(t) {
     $("span", flip).textContent = night ? "Dusk" : "Night";
     $("meta[name=theme-color]").content = night ? "#0a080c" : "#d6d8e4";
   }
+  window.daylight = time;
+  document.dispatchEvent(new CustomEvent("daylight", { detail: time }));
   draw();
 }
 
@@ -43,14 +45,18 @@ flip.addEventListener("click", () => { touched = true; glideTo(root.classList.co
 /* ---------- Hero: two aligned photos blended on the GPU, so lamps come on before the sky goes ---------- */
 const FRAG = `
 precision highp float;
-uniform sampler2D dusk, night;
-uniform vec2 view, img, focal, mouse, lampL, lampR;
+uniform sampler2D dusk, night, depth;
+uniform vec2 view, img, focal, mouse, lampL, lampR, lean;
 uniform float t, flash, lamp, textEdge;
 float bump(vec2 p, vec2 c, float r){ vec2 d=(p-c)*vec2(img.x/img.y,1.); return exp(-dot(d,d)/(r*r)); }
 void main(){
   vec2 px = vec2(gl_FragCoord.x, view.y-gl_FragCoord.y);
   float s = max(view.x/img.x, view.y/img.y);
   vec2 uv = (px + focal*(img*s-view))/(img*s);
+  // near things slide further than far ones, so the photo has depth
+  uv = (uv-.5)*.965+.5;
+  vec2 at = uv;
+  for (int i=0;i<4;i++) uv = at - lean*(texture2D(depth,uv).r-.45);
   vec3 d = texture2D(dusk,uv).rgb, n = texture2D(night,uv).rgb;
   float glow = smoothstep(.35,.85,max(n.r,max(n.g,n.b)));
   float start = mix(.22,.0,glow);
@@ -76,7 +82,7 @@ const SCENES = {
 };
 const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 const tall = matchMedia("(max-aspect-ratio: 1/1)");
-const fx = { flash: 0, lamp: 0, lampTo: 0, x: 0, y: 0, tx: 0, ty: 0 };
+const fx = { flash: 0, lamp: 0, lampTo: 0, x: 0, y: 0, tx: 0, ty: 0, lean: [0, 0], leanTo: [0, 0] };
 
 async function startScene() {
   let gl;
@@ -97,12 +103,12 @@ async function startScene() {
     gl.enableVertexAttribArray(corner);
     gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
     const u = n => gl.getUniformLocation(prog, n);
-    const loc = Object.fromEntries(["dusk", "night", "view", "img", "focal", "mouse", "lampL", "lampR", "t", "flash", "lamp", "textEdge"].map(n => [n, u(n)]));
+    const loc = Object.fromEntries(["dusk", "night", "view", "img", "focal", "mouse", "lampL", "lampR", "t", "flash", "lamp", "textEdge", "depth", "lean"].map(n => [n, u(n)]));
     let size = [1, 1], ready = false, request = 0;
 
     const useScene = async () => {
       const name = tall.matches ? "tall" : "wide", sc = SCENES[name], mine = ++request;
-      const pics = await Promise.all([load(`assets/dusk-${name}.jpg`), load(`assets/night-${name}.jpg`)]);
+      const pics = await Promise.all([load(`assets/dusk-${name}.jpg`), load(`assets/night-${name}.jpg`), load(`assets/depth-${name}.jpg`)]);
       if (mine !== request) return;             // the window changed shape while loading
       pics.forEach((pic, i) => {
         gl.activeTexture(gl.TEXTURE0 + i);
@@ -112,7 +118,7 @@ async function startScene() {
           gl.texParameteri(gl.TEXTURE_2D, k, v);
       });
       size = [pics[0].width, pics[0].height];
-      gl.uniform1i(loc.dusk, 0); gl.uniform1i(loc.night, 1);
+      gl.uniform1i(loc.dusk, 0); gl.uniform1i(loc.night, 1); gl.uniform1i(loc.depth, 2);
       gl.uniform2fv(loc.img, size); gl.uniform2fv(loc.focal, sc.focal);
       gl.uniform2fv(loc.lampL, sc.L); gl.uniform2fv(loc.lampR, sc.R);
       gl.uniform1f(loc.textEdge, sc.textEdge);
@@ -125,13 +131,16 @@ async function startScene() {
       queued = false;
       const dx = fx.tx - fx.x, dy = fx.ty - fx.y, dl = fx.lampTo - fx.lamp;
       fx.x += dx * 0.16; fx.y += dy * 0.16; fx.lamp += dl * 0.1;
+      const la = fx.leanTo[0] - fx.lean[0], lb = fx.leanTo[1] - fx.lean[1];
+      fx.lean[0] += la * 0.07; fx.lean[1] += lb * 0.07;
       const dpr = canvas.width / canvas.clientWidth;
       gl.uniform2f(loc.view, canvas.width, canvas.height);
       gl.uniform2f(loc.mouse, fx.x * dpr, fx.y * dpr);
       gl.uniform1f(loc.t, time); gl.uniform1f(loc.flash, fx.flash); gl.uniform1f(loc.lamp, fx.lamp);
+      gl.uniform2f(loc.lean, fx.lean[0], fx.lean[1]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       canvas.classList.add("on");
-      if (Math.abs(dx) + Math.abs(dy) > 0.5 || Math.abs(dl) > 0.01) draw();
+      if (Math.abs(dx) + Math.abs(dy) > 0.5 || Math.abs(dl) > 0.01 || Math.abs(la) + Math.abs(lb) > 0.0002) draw();
     };
     draw = () => { if (ready && !queued) { queued = true; requestAnimationFrame(paint); } };
     const resize = () => {
@@ -169,9 +178,16 @@ hero.addEventListener("pointermove", e => {
   const b = hero.getBoundingClientRect();
   fx.tx = e.clientX - b.left; fx.ty = e.clientY - b.top;
   if (!fx.lampTo && fx.lamp < 0.02) { fx.x = fx.tx; fx.y = fx.ty; }
-  fx.lampTo = 1; draw();
+  fx.lampTo = 1;
+  if (!calm.matches) fx.leanTo = [(fx.tx / b.width - 0.5) * 0.1, (fx.ty / b.height - 0.5) * 0.06];
+  draw();
 });
-hero.addEventListener("pointerleave", () => { fx.lampTo = 0; draw(); });
+// touch screens get the depth from scrolling instead
+if (matchMedia("(hover: none)").matches) addEventListener("scroll", () => {
+  if (calm.matches || scrollY > innerHeight) return;
+  fx.leanTo = [0, scrollY / innerHeight * 0.07]; draw();
+}, { passive: true });
+hero.addEventListener("pointerleave", () => { fx.lampTo = 0; fx.leanTo = [0, 0]; draw(); });
 
 let flashing = 0;
 function flash() {
@@ -213,6 +229,79 @@ $$(".langs button").forEach((b, _, all) => b.addEventListener("click", () => {
   h.textContent = b.dataset.say; h.lang = b.dataset.lang;
 }));
 
+/* ---------- The portrait turns to face the cursor ---------- */
+if (matchMedia("(hover: hover)").matches) $$(".tilt").forEach(el => {
+  el.addEventListener("pointermove", e => {
+    if (calm.matches) return;
+    const b = el.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - 0.5, y = (e.clientY - b.top) / b.height - 0.5;
+    el.style.setProperty("--ry", `${x * 16}deg`); el.style.setProperty("--rx", `${-y * 12}deg`);
+  });
+  el.addEventListener("pointerleave", () => { el.style.setProperty("--ry", "0deg"); el.style.setProperty("--rx", "0deg"); });
+});
+
+/* ---------- The block: one building per project ---------- */
+const GH = "https://github.com/bryantphanvong11/";
+const LOTS = [
+  { id: "keyboard", name: "Keyboard Checker", kind: "Accessibility tool", text: "Finds the places where someone without a mouse gets stuck: menus that won’t close with Escape, controls Tab skips, targets too small to hit.", tip: "Press keys on your own keyboard and the roof types along." },
+  { id: "jarvis", name: "Jarvis", kind: "AI assistant", text: "My own AI assistant. One core connects to the tools I use, so routine work can run as a workflow instead of by hand." },
+  { id: "llm", name: "Tiny LLM", kind: "Built from scratch", text: "A tiny language model I’m writing from scratch, because I want to understand what happens between the prompt and the next word.", tip: "Watch the letters climb through the layers." },
+  { id: "path", name: "Path", kind: "SWE dashboard", text: "A dashboard for becoming a software engineer: priorities, study logs, weekly reflections and GitHub activity. Study hours grow into a 3D city. It runs on Cloudflare Workers and Supabase.", links: [["See the code", GH + "path-dashboard"]] },
+  { id: "edstudy", name: "EdStudy", kind: "Browser extension", text: "I noticed I was repeating the same steps every time I studied, so I made an extension to take them over." },
+  { id: "slow", name: "Slow", kind: "Safari start page", text: "A start page with nothing to scroll: the time, a search bar, and contour lines that drift like a living map. You set the zoom and the speed.", tip: "The clock is showing your real time." },
+  { id: "trader", name: "Trading model", kind: "Local AI", text: "A 70-billion-parameter Llama model on a Mac Studio. It reads breaking news, scores each story within minutes and places trades on its own.", links: [["Try its job", "#desk"]] },
+  { id: "crawler", name: "Site crawler", kind: "Internship at SwatchJunkie", text: "Mapped 10,187 pages of the Washington State Attorney General’s website for a redesign. The tower has one window for each page.", links: [["Sort the pages", "#pages"], ["See the code", GH + "web-content-audit-crawler"]] },
+  { id: "homes", name: "Home finder", kind: "Web app", text: "Turns your income, debts, down payment and credit into the most you can afford, then ranks nine Renton neighborhoods. There’s one house here for each.", links: [["Use it", "#work", 0]] },
+  { id: "pho", name: "Pho Asia", kind: "Restaurant website", text: "A website for a Vietnamese noodle house, with the menu, both locations and online ordering.", links: [["Step inside", "#work", 1]] },
+  { id: "momoya", name: "Momoya", kind: "Restaurant website", text: "A website for a family-owned sushi and bento spot, with its story, gallery and menu.", links: [["Step inside", "#work", 2]] },
+  { id: "next", name: "Your project", kind: "Open lot", text: "This one’s still empty. If you have a problem AI could take off your plate, it could go here.", links: [["Tell me about it", "#contact"]] },
+];
+(() => {
+  const sec = $("#block"), cv = $("#city"), lots = $(".lots"), tags = $(".tags"), plot = $("#plot");
+  let now = -1, city = null;
+  const make = (el, cls, text) => { const n = document.createElement(el); n.className = cls; n.textContent = text; return n; };
+  function pick(i, focus) {
+    now = i;
+    [...lots.children].forEach((b, j) => b.setAttribute("aria-pressed", i === j));
+    plot.hidden = i < 0; sec.classList.toggle("picked", i >= 0);
+    if (i >= 0) {
+      const p = LOTS[i];
+      $("#plot-kind").textContent = p.kind; $("#plot-name").textContent = p.name; $("#plot-text").textContent = p.text;
+      $("#plot-try").textContent = city && !calm.matches && p.tip && (p.id !== "keyboard" || matchMedia("(hover: hover)").matches) ? p.tip : "";
+      $("#plot-btns").replaceChildren(...(p.links ?? []).map(([label, href, site], k) => {
+        const a = make("a", k ? "btn" : "btn solid", label); a.href = href;
+        if (href[0] !== "#") { a.target = "_blank"; a.rel = "noopener"; }
+        if (site !== undefined) a.addEventListener("click", () => showProject(site));
+        return a;
+      }));
+      // keep the chosen chip in view without moving the page
+      const b = lots.children[i]; lots.scrollTo({ left: b.offsetLeft - lots.clientWidth / 2 + b.offsetWidth / 2, behavior: calm.matches ? "auto" : "smooth" });
+      if (focus) $("#plot-name").focus({ preventScroll: true });
+    }
+    city?.select(i);
+  }
+  LOTS.forEach((p, i) => {
+    const b = make("button", "", p.name); b.type = "button"; b.addEventListener("click", () => pick(i, true)); lots.append(b);
+    const t = make("span", "", p.name); t.addEventListener("click", () => pick(i)); tags.append(t);
+  });
+  $("#plot-prev").addEventListener("click", () => pick((now + LOTS.length - 1) % LOTS.length));
+  $("#plot-next").addEventListener("click", () => pick((now + 1) % LOTS.length));
+  const leave = () => { const b = lots.children[now]; pick(-1); b?.focus({ preventScroll: true }); };
+  $("#plot-all").addEventListener("click", leave);
+  // without 3D the section is still a readable list of projects
+  const flat = () => { sec.classList.add("flat"); city = null; if (now < 0) pick(0); };
+  new IntersectionObserver(async ([e], ob) => {
+    if (!e.isIntersecting) return;
+    ob.disconnect();
+    try {
+      const [{ start }] = await Promise.all([import("./assets/block.js"), document.fonts.load("800 40px Archivo")]);
+      city = start({ canvas: cv, labels: [...tags.children], ids: LOTS.map(p => p.id), calm: calm.matches, onPick: pick });
+      cv.addEventListener("webglcontextlost", flat);
+      sec.classList.add("on");
+      if (now >= 0) city.select(now);
+    } catch (err) { console.info("Showing the list instead of the 3D block:", err.message); flat(); }
+  }, { rootMargin: "700px" }).observe(sec);
+})();
+
 /* ---------- 10,187 lights: every light is one real item from the audit ---------- */
 const SORTS = [
   { label: "All pages", n: 10187, say: "Every light is one page the crawler found. There are 10,187 of them." },
@@ -226,6 +315,7 @@ const SORTS = [
   if (!cx) return;
   const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(8251);
   const COLORS = ["#ffd98a", "#ffc65c", "#fff1cf", "#ffb347", "#e9ecff"];
+  const SIDES = ["#8a6a34", "#8a6424", "#8c8268", "#8a5a1c", "#777a92"];
   // columns: start x/y/size, target x/y/size
   const x = new Float32Array(MAX), y = new Float32Array(MAX), z = new Float32Array(MAX);
   const sx = new Float32Array(MAX), sy = new Float32Array(MAX), sz = new Float32Array(MAX);
@@ -264,16 +354,20 @@ const SORTS = [
     moving = p < 1.36;
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     cx.clearRect(0, 0, W, H);
+    // a table of lights seen from a low angle; each one is a small block with a lit top
+    const lean = 0.62, sin = Math.sin(lean), cos = 1, far = H * 2.6;
     for (let c = 0; c < COLORS.length; c++) {
-      cx.fillStyle = COLORS[c];
       for (let i = c; i < MAX; i += COLORS.length) {
         let e = clamp(p - late[i]); e = 1 - (1 - e) ** 3;
         x[i] = sx[i] + (tx[i] - sx[i]) * e; y[i] = sy[i] + (ty[i] - sy[i]) * e; z[i] = sz[i] + (tz[i] - sz[i]) * e;
         if (z[i] < 0.15) continue;
-        let px = x[i], py = y[i], r = z[i];
+        let px = x[i], py = y[i], r = z[i], tall = 0;
         const dx = px - mx, dy = py - my, d2 = dx * dx + dy * dy;
-        if (d2 < 8100) { const f = 1 - Math.sqrt(d2) / 90, d = Math.sqrt(d2) || 1; px += dx / d * f * 16; py += dy / d * f * 16; r *= 1 + f * 1.1; }
-        cx.fillRect(px - r / 2, py - r / 2, r, r);
+        if (d2 < 8100) { const f = 1 - Math.sqrt(d2) / 90, d = Math.sqrt(d2) || 1; px += dx / d * f * 16; py += dy / d * f * 16; r *= 1 + f * 0.4; tall = f * f * 46; }
+        const v = py - H / 2, k = far / (far - v * sin + H * 0.32), up = (r * 0.9 + tall) * k;
+        px = W / 2 + (px - W / 2) * k; py = H * 0.54 + v * cos * k; r *= k;
+        cx.fillStyle = SIDES[c]; cx.fillRect(px - r / 2, py - up, r, up + r * 0.3);
+        cx.fillStyle = COLORS[c]; cx.fillRect(px - r / 2, py - up - r * 0.35, r, r * 0.7);
       }
     }
     if (moving && !calm.matches) wake();
@@ -299,7 +393,10 @@ const SORTS = [
     box.append(b);
   });
   pick(0);
-  cv.addEventListener("pointermove", e => { const r = cv.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; wake(); });
+  cv.addEventListener("pointermove", e => { const r = cv.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top;
+    // undo the perspective so the lights under the cursor are the ones that rise
+    const sin = Math.sin(0.62), cos = 1, far = H * 2.6, q = my - H * 0.54, v = q * (far + H * 0.32) / (cos * far + q * sin), k = far / (far - v * sin + H * 0.32);
+    mx = W / 2 + (mx - W / 2) / k; my = v + H / 2; wake(); });
   cv.addEventListener("pointerleave", () => { mx = my = -999; wake(); });
   new ResizeObserver(size).observe(cv);
   // the lights switch on the first time they scroll into view
@@ -590,9 +687,20 @@ function sums() {
   $("#years-v").textContent = y;
   $("#rate-v").textContent = r + "%";
   $("#total").textContent = usd(total);
+  raise(m, y, i);
   $("#gap").textContent = total >= GOAL
     ? `That clears it. ${usd(Math.ceil(need))} a month would be just enough.`
     : `${usd(GOAL - total)} short. Getting there in ${y} ${y === 1 ? "year" : "years"} takes ${usd(Math.ceil(need))} a month.`;
+}
+const towers = $("#towers");
+function raise(m, y, i) {
+  const at = n => m * (i ? ((1 + i) ** (n * 12) - 1) / i : n * 12), top = Math.max(GOAL, at(y));
+  while (towers.children.length < 15) towers.append(document.createElement("i"));
+  [...towers.children].forEach((t, k) => {
+    t.hidden = k >= y; t.style.setProperty("--h", Math.max(0.012, at(k + 1) / top));
+    t.classList.toggle("won", at(k + 1) >= GOAL);
+  });
+  towers.style.setProperty("--goal", GOAL / top);
 }
 $$(".knobs input").forEach(k => k.addEventListener("input", sums));
 sums();
