@@ -198,6 +198,12 @@ startScene().then(() => {
   }, 900);
 });
 
+// the menu bar goes dark over the sections that are always night
+const nights = $$("#pages, #road");
+const nightNav = () => $(".nav").classList.toggle("dark", nights.some(s => { const r = s.getBoundingClientRect(); return r.top <= 61 && r.bottom > 61; }));
+addEventListener("scroll", nightNav, { passive: true });
+nightNav();
+
 new IntersectionObserver(([e]) => $(".nav").classList.toggle("solid", !e.isIntersecting), { rootMargin: "-64px 0px 0px" }).observe(hero);
 
 /* ---------- Greeting ---------- */
@@ -207,11 +213,250 @@ $$(".langs button").forEach((b, _, all) => b.addEventListener("click", () => {
   h.textContent = b.dataset.say; h.lang = b.dataset.lang;
 }));
 
+/* ---------- 10,187 lights: every light is one real item from the audit ---------- */
+const SORTS = [
+  { label: "All pages", n: 10187, say: "Every light is one page the crawler found. There are 10,187 of them." },
+  { label: "Redirects", n: 2800, say: "2,800 addresses only existed to send people somewhere else." },
+  { label: "PDFs", n: 3490, say: "3,490 different PDFs, each one something a visitor might need and might not find." },
+  { label: "Accessibility", n: 7283, say: "7,283 pages opened in a real browser and checked for accessibility problems. The scanner finished without an error." },
+  { label: "Duplicates", n: 210, groups: 54, say: "210 pages shared a title with another page, in 54 groups that could be combined. Group sizes here are illustrative." },
+];
+(() => {
+  const cv = $("#lights"), cx = cv.getContext("2d"), MAX = SORTS[0].n;
+  if (!cx) return;
+  const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(8251);
+  const COLORS = ["#ffd98a", "#ffc65c", "#fff1cf", "#ffb347", "#e9ecff"];
+  // columns: start x/y/size, target x/y/size
+  const x = new Float32Array(MAX), y = new Float32Array(MAX), z = new Float32Array(MAX);
+  const sx = new Float32Array(MAX), sy = new Float32Array(MAX), sz = new Float32Array(MAX);
+  const tx = new Float32Array(MAX), ty = new Float32Array(MAX), tz = new Float32Array(MAX);
+  const late = Float32Array.from({ length: MAX }, () => rnd() * 0.35);
+  const jx = Float32Array.from({ length: MAX }, () => rnd() - 0.5), jy = Float32Array.from({ length: MAX }, () => rnd() - 0.5);
+  const order = Array.from({ length: MAX }, (_, i) => i).sort(() => rnd() - 0.5);
+  let W = 0, H = 0, dpr = 1, now = 0, began = 0, moving = false, raf = 0, mx = -999, my = -999, seen = false;
+
+  function aim(which) {
+    const s = SORTS[which];
+    sx.set(x); sy.set(y); sz.set(z);
+    let spots;
+    if (s.groups) {
+      const cols = Math.ceil(Math.sqrt(s.groups * W / H)), rows = Math.ceil(s.groups / cols), cw = W / cols, ch = H / rows;
+      const sizes = Array(s.groups).fill(2);
+      for (let k = s.groups * 2; k < s.n; k++) { const g = Math.floor(rnd() * s.groups); if (sizes[g] < 9) sizes[g]++; else k--; }
+      const r = Math.min(cw, ch) * 0.085;
+      spots = sizes.flatMap((n, g) => Array.from({ length: n }, (_, k) => {
+        const a = k * 2.4, d = r * 1.7 * Math.sqrt(k);
+        return [(g % cols + 0.5) * cw + Math.cos(a) * d, (Math.floor(g / cols) + 0.5) * ch + Math.sin(a) * d, r * 1.5];
+      }));
+    } else {
+      const cell = Math.sqrt(W * H / s.n), cols = Math.ceil(W / cell), rows = Math.ceil(s.n / cols), cw = W / cols, ch = H / rows;
+      spots = Array.from({ length: s.n }, (_, k) => [(k % cols + 0.5 + jx[k] * 0.3) * cw, (Math.floor(k / cols) + 0.5 + jy[k] * 0.3) * ch, Math.min(cw, ch) * (0.42 + jx[k] * 0.3)]);
+    }
+    order.forEach((i, k) => {
+      if (spots[k]) [tx[i], ty[i], tz[i]] = spots[k];
+      else { tx[i] = x[i]; ty[i] = y[i] + 30; tz[i] = 0; }
+    });
+    began = performance.now(); moving = true; wake();
+  }
+  function frame(t) {
+    raf = 0;
+    const p = calm.matches ? 2 : (t - began) / 1100;
+    moving = p < 1.36;
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx.clearRect(0, 0, W, H);
+    for (let c = 0; c < COLORS.length; c++) {
+      cx.fillStyle = COLORS[c];
+      for (let i = c; i < MAX; i += COLORS.length) {
+        let e = clamp(p - late[i]); e = 1 - (1 - e) ** 3;
+        x[i] = sx[i] + (tx[i] - sx[i]) * e; y[i] = sy[i] + (ty[i] - sy[i]) * e; z[i] = sz[i] + (tz[i] - sz[i]) * e;
+        if (z[i] < 0.15) continue;
+        let px = x[i], py = y[i], r = z[i];
+        const dx = px - mx, dy = py - my, d2 = dx * dx + dy * dy;
+        if (d2 < 8100) { const f = 1 - Math.sqrt(d2) / 90, d = Math.sqrt(d2) || 1; px += dx / d * f * 16; py += dy / d * f * 16; r *= 1 + f * 1.1; }
+        cx.fillRect(px - r / 2, py - r / 2, r, r);
+      }
+    }
+    if (moving && !calm.matches) wake();
+  }
+  function wake() { if (!raf) raf = requestAnimationFrame(frame); }
+  function size() {
+    W = cv.clientWidth; H = cv.clientHeight; dpr = Math.min(devicePixelRatio || 1, 2);
+    cv.width = W * dpr; cv.height = H * dpr;
+    if (seen) aim(now);
+  }
+  const box = $(".sorts");
+  const pick = i => {
+    now = i;
+    [...box.children].forEach((b, j) => b.setAttribute("aria-pressed", i === j));
+    $("#pages-say").textContent = SORTS[i].say;
+    cv.setAttribute("aria-label", `A field of lights. ${SORTS[i].say}`);
+    if (seen) aim(i);
+  };
+  SORTS.forEach((s, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = `${s.label} ${s.n.toLocaleString("en-US")}`;
+    b.addEventListener("click", () => pick(i));
+    box.append(b);
+  });
+  pick(0);
+  cv.addEventListener("pointermove", e => { const r = cv.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; wake(); });
+  cv.addEventListener("pointerleave", () => { mx = my = -999; wake(); });
+  new ResizeObserver(size).observe(cv);
+  // the lights switch on the first time they scroll into view
+  new IntersectionObserver(([e], ob) => {
+    if (!e.isIntersecting) return;
+    ob.disconnect(); seen = true;
+    for (let i = 0; i < MAX; i++) { x[i] = rnd() * W; y[i] = H + rnd() * 60; }
+    aim(now);
+  }, { threshold: 0.25 }).observe(cv);
+})();
+
+/* ---------- Read the news like the model does ---------- */
+const NEWS = [
+  { line: "Chipmaker posts record profit, trims next year’s forecast", right: "down", why: "Stocks price in the future. A great year that’s already over usually loses to a weaker one ahead." },
+  { line: "Regulators reject a rival’s new diabetes drug", right: "up", ask: "You own the company that makes the other drug.", why: "The bad news is someone else’s. The hard part for a model is knowing who a story is about." },
+  { line: "Fast-growing startup sells new shares to fund expansion", right: "down", why: "More shares means each one is a smaller slice, so the price usually dips even when the plan is good." },
+];
+let story = 0, score = 0;
+function showNews(i) {
+  story = i;
+  $("#call-ask").textContent = `Try its job. Headline ${i + 1} of ${NEWS.length}. ${NEWS[i].ask ?? ""} Does the stock usually go up or down?`.replace("  ", " ");
+  $("#headline").textContent = NEWS[i].line;
+  $("#call-say").replaceChildren();
+  $$("#call-btns button").forEach(b => { b.disabled = false; b.classList.remove("right"); });
+}
+$$("#call-btns button").forEach(b => b.addEventListener("click", () => {
+  const n = NEWS[story], hit = b.dataset.call === n.right, p = document.createElement("p"), next = document.createElement("button");
+  if (hit) score++;
+  $$("#call-btns button").forEach(o => { o.disabled = true; o.classList.toggle("right", o.dataset.call === n.right); });
+  p.textContent = `${hit ? "Good call." : `Usually ${n.right}.`} ${n.why}`;
+  const last = story === NEWS.length - 1;
+  if (last) p.textContent += ` You got ${score} of ${NEWS.length}.`;
+  next.type = "button"; next.textContent = last ? "Play again" : "Next headline";
+  next.addEventListener("click", () => { if (last) score = 0; showNews(last ? 0 : story + 1); $("#call-btns button").focus({ preventScroll: true }); });
+  $("#call-say").replaceChildren(p, next);
+}));
+showNews(0);
+
+/* ---------- The road: scrolling drives past the signs and into sunrise ---------- */
+(() => {
+  const road = $("#road"), cv = $("#drive"), cx = cv.getContext("2d"), signs = $$(".signs li"), intro = $(".road-intro");
+  if (!cx) return;
+  const GAP = 3, N = signs.length;
+  let W = 0, H = 0, on = false, raf = 0;
+  const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join()})`;
+  const town = Array.from({ length: 90 }, (_, i) => [((i * 61.8) % 100) / 100, (i * 37 % 11) / 11, i % 5]);
+  const bend = d => Math.sin(d * 0.33) * 0.9;
+  // where we are: the drive eases to a crawl at each sign so it can be read
+  function where() {
+    const r = road.getBoundingClientRect(), span = r.height - innerHeight;
+    const p = clamp(-r.top / span) * (N + 0.45), k = Math.floor(p), f = p - k;
+    const e = f * f * f * (f * (f * 6 - 15) + 10);
+    return (k + e * 0.86 + f * 0.14) * GAP;
+  }
+  function paint() {
+    raf = 0;
+    const at = where(), hor = H * 0.5, drop = H * 0.52, dawn = clamp((at - (N - 1.6) * GAP) / (1.7 * GAP));
+    const px = d => W / 2 + (bend(at + d) - bend(at) - (bend(at + 0.01) - bend(at)) * 100 * d) * W * 0.16 / Math.max(d, 0.3) * Math.min(d, 1.5);
+    const py = d => hor + drop / d;
+    let g = cx.createLinearGradient(0, 0, 0, hor);
+    g.addColorStop(0, mix([8, 6, 12], [96, 104, 150], dawn));
+    g.addColorStop(0.7, mix([16, 12, 26], [196, 160, 176], dawn));
+    g.addColorStop(1, mix([38, 26, 44], [255, 214, 138], dawn));
+    cx.fillStyle = g; cx.fillRect(0, 0, W, hor + 1);
+    if (dawn > 0) {
+      const sunY = hor + 40 - dawn * H * 0.13, r = Math.min(W, H) * 0.075, x = px(40);
+      const s = cx.createRadialGradient(x, sunY, r * 0.4, x, sunY, r * 6);
+      s.addColorStop(0, `rgba(255,232,170,${0.75 * dawn})`); s.addColorStop(1, "rgba(255,200,110,0)");
+      cx.fillStyle = s; cx.fillRect(0, 0, W, hor);
+      cx.fillStyle = `rgba(255,240,200,${dawn})`; cx.beginPath(); cx.arc(x, sunY, r, 0, 7); cx.fill();
+    }
+    // hills and town lights
+    const slide = bend(at) * 60;
+    cx.fillStyle = mix([14, 10, 19], [74, 62, 86], dawn);
+    cx.beginPath(); cx.moveTo(0, hor + 2);
+    for (let i = 0; i <= 40; i++) { const u = i / 40; cx.lineTo(u * W, hor - H * (0.03 + 0.026 * Math.sin(u * 9 + 1 + slide / 200) + 0.014 * Math.sin(u * 23 + slide / 90))); }
+    cx.lineTo(W, hor + 2); cx.fill();
+    cx.globalAlpha = 1 - dawn * 0.85;
+    town.forEach(([u, v, c]) => { cx.fillStyle = c === 0 ? "#ff6470" : c < 3 ? "#ffd98a" : "#dfe4ff"; cx.fillRect(u * W, hor - 2 - v * H * 0.022, 2, 2); });
+    cx.globalAlpha = 1;
+    g = cx.createLinearGradient(0, hor, 0, H);
+    g.addColorStop(0, mix([12, 10, 14], [92, 74, 78], dawn)); g.addColorStop(1, mix([16, 13, 18], [52, 43, 52], dawn));
+    cx.fillStyle = g; cx.fillRect(0, hor, W, H - hor);
+    // asphalt, then paint, drawn as strips from far to near
+    const narrow = W < 1000, half = W * (narrow ? 0.42 : 0.25), strip = (a, b, l, r, color) => {
+      const xa = px(a), xb = px(b), ya = py(a), yb = py(b);
+      cx.fillStyle = color; cx.beginPath();
+      cx.moveTo(xa + l * half / a, ya); cx.lineTo(xa + r * half / a, ya); cx.lineTo(xb + r * half / b, yb); cx.lineTo(xb + l * half / b, yb); cx.fill();
+    };
+    const steps = []; for (let d = 0.75; d < 40; d *= 1.09) steps.push(d);
+    for (let i = steps.length - 1; i > 0; i--) {
+      const near = steps[i - 1], far = steps[i], lit = Math.min(1, 1.9 / far);
+      strip(far, near, -1, 1, mix([18, 15, 21], [66, 57, 70], Math.max(lit * 0.75, dawn * 0.75)));
+      strip(far, near, 0.93, 0.98, `rgba(227,176,33,${0.2 + 0.8 * Math.max(lit, dawn)})`);
+      strip(far, near, -0.975, -0.94, `rgba(244,241,247,${0.12 + 0.6 * Math.max(lit, dawn)})`);
+    }
+    for (let k = Math.ceil((at + 14) / 0.7); k * 0.7 > at + 0.4; k--) {
+      const a = k * 0.7 - at, b = Math.max(a - 0.3, 0.75);
+      if (a > 0.8) strip(a, b, -0.014, 0.014, `rgba(244,241,247,${Math.min(0.95, 1.6 / a + dawn * 0.5)})`);
+      // roadside reflectors catch the headlights
+      if (a > 0.8) for (const side of [-1.14, 1.14]) { const r = 7 / a; cx.fillStyle = `rgba(255,${side < 0 ? 240 : 190},${side < 0 ? 220 : 90},${Math.min(1, 3 / a) * (1 - dawn * 0.6)})`; cx.fillRect(px(a) + side * half / a - r / 2, py(a) - drop * 0.12 / a, r, r * 1.6); }
+    }
+    // headlight pools
+    for (const side of [-0.2, 0.2]) {
+      const x = W / 2 + side * W * 0.5, l = cx.createRadialGradient(x, H * 1.02, 0, x, H * 1.02, H * 0.55);
+      l.addColorStop(0, `rgba(235,238,255,${0.26 * (1 - dawn)})`); l.addColorStop(1, "rgba(235,238,255,0)");
+      cx.fillStyle = l; cx.fillRect(0, hor, W, H - hor);
+    }
+    // signs are real text, placed over the canvas
+    signs.forEach((el, i) => {
+      const d = (i + 1) * GAP - at + 1, show = d > 0.42 && d < 9;
+      const a = !show ? 0 : d < 0.8 ? clamp((d - 0.42) / 0.3) : clamp((9 - d) / 2.5);
+      el.style.opacity = a; el.style.pointerEvents = d > 0.7 && d < 1.7 ? "auto" : "none"; el.style.zIndex = 100 - i;
+      if (!show) return;
+      const s = Math.min(1 / d, 2.4), side = i % 2 ? -1 : 1, x = px(d) + side * (narrow ? 0 : Math.min(W * 0.345, W / 2 - 236)) * s, h = el.offsetHeight;
+      const y = hor - (narrow ? 0.1 : 0.03) * H * s;
+      if (a > 0.05) {
+        cx.fillStyle = `rgba(150,146,160,${a * 0.8})`;
+        // two posts at the roadside, or a gantry across the whole road on phones
+        const reach = narrow ? half * 1.1 : 96, top = narrow ? y - h * s * 0.2 : y + h * s / 2 - 4;
+        for (const leg of [-reach, reach]) cx.fillRect(x + leg * s - 4 * s, top, 8 * s, py(d) - top);
+        if (narrow) cx.fillRect(x - reach * s, top, reach * 2 * s, 8 * s);
+      }
+      el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) scale(${s})`;
+    });
+    const gone = clamp(1.15 - at / 1.1);
+    intro.style.opacity = gone; intro.style.visibility = gone ? "visible" : "hidden";
+  }
+  const wake = () => { if (on && !raf) raf = requestAnimationFrame(paint); };
+  const size = () => {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    W = cv.clientWidth; H = cv.clientHeight; if (!W) return;
+    cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (on) paint();
+  };
+  const mode = () => {
+    on = !calm.matches && innerHeight >= 480;
+    road.classList.toggle("drives", on);
+    if (!on) { signs.forEach(el => el.removeAttribute("style")); intro.removeAttribute("style"); }
+    size();
+  };
+  mode();
+  calm.addEventListener("change", mode);
+  addEventListener("resize", mode);
+  addEventListener("scroll", wake, { passive: true });
+  // tabbing to a link inside a sign drives there
+  signs.forEach((el, i) => el.addEventListener("focusin", () => {
+    if (!on || +el.style.opacity > 0.9) return;
+    scrollTo({ top: road.offsetTop + (i + 1) / (N + 0.45) * (road.offsetHeight - innerHeight) });
+  }));
+})();
+
 /* ---------- Projects: a screenshot first, the real site on request ---------- */
 const HOME = "https://bryantphanvong11.github.io/";
 const PROJECTS = [
   { name: "Home finder", shot: "home-finder", path: "RealEstateSearch/",
-    blurb: "Enter your income, debts and savings, and it works out which Renton neighborhoods and homes fit your budget." },
+    blurb: "Turns your income, debts, down payment and credit into the most you can afford, then ranks nine Renton neighborhoods by how well they fit." },
   { name: "Pho Asia", shot: "pho-asia", path: "Pho-Asia/",
     blurb: "A website for a Vietnamese noodle house, with the menu, both locations and online ordering." },
   { name: "Momoya", shot: "momoya", path: "Momoya/",
